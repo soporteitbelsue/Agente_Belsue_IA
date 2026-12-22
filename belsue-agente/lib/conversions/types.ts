@@ -44,11 +44,6 @@ export interface ConversionSummary {
   options: ConversionOption[];
   /** Aclaración que se muestra bajo el selector (límites, formato de salida). */
   hint: string;
-  /**
-   * Pide siempre la contraseña del PDF (Quitar contraseña). Las demás
-   * conversiones de PDF la piden solo si el archivo la necesita.
-   */
-  asksPassword?: boolean;
 }
 
 export interface ConversionInput {

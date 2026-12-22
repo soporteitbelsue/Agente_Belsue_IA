@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type DragEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
 import type { ConversionOption, ConversionSummary } from "@/lib/conversions/types";
 
 type Estado =
@@ -116,13 +116,27 @@ export default function DocumentConverter({
   );
   const [estado, setEstado] = useState<Estado>({ tipo: "inicial" });
   const [arrastrando, setArrastrando] = useState(false);
-  // Contraseña del PDF: se pide siempre en "Quitar contraseña" y, en las
-  // demás, solo cuando el servidor dice que el archivo la necesita.
+  // Contraseña del PDF: solo se pide, en una ventana, cuando el servidor dice
+  // que el archivo la necesita. `ventana` lleva el mensaje del servidor.
   const [contrasena, setContrasena] = useState("");
-  const [pideContrasena, setPideContrasena] = useState(false);
   const [verContrasena, setVerContrasena] = useState(false);
+  const [ventana, setVentana] = useState<{ mensaje: string; fallida: boolean } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const contrasenaRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  const ventanaAbierta = ventana !== null;
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (ventanaAbierta && !dialog.open) dialog.showModal();
+    if (!ventanaAbierta && dialog.open) dialog.close();
+  }, [ventanaAbierta]);
+
+  // Con cada aviso (también "no es correcta"), el cursor vuelve al campo.
+  useEffect(() => {
+    if (ventana) contrasenaRef.current?.select();
+  }, [ventana]);
   const siguienteId = useRef(1);
 
   const conversion = conversions.find((c) => c.id === conversionId) ?? conversions[0];
@@ -131,13 +145,17 @@ export default function DocumentConverter({
   const ocupado = estado.tipo === "convirtiendo";
   const varios = conversion.files.max > 1;
   const aviso = archivos.length > 0 ? problema(conversion, archivos, values) : null;
-  const mostrarContrasena = !!conversion.asksPassword || pideContrasena;
 
   /** Olvida la contraseña: al cambiar de archivos o de conversión deja de valer. */
   function olvidarContrasena() {
     setContrasena("");
-    setPideContrasena(false);
     setVerContrasena(false);
+    setVentana(null);
+  }
+
+  function enviarContrasena(e: FormEvent) {
+    e.preventDefault();
+    if (contrasena) void convertir(contrasena);
   }
 
   function anadir(lista: FileList | File[] | null | undefined) {
@@ -184,7 +202,7 @@ export default function DocumentConverter({
     if (inputRef.current) inputRef.current.value = "";
   }
 
-  async function convertir() {
+  async function convertir(password = contrasena) {
     if (archivos.length === 0 || ocupado || aviso) return;
 
     setEstado({ tipo: "convirtiendo" });
@@ -194,7 +212,7 @@ export default function DocumentConverter({
       for (const o of conversion!.options) {
         if (visible(o, values)) form.append(`opcion:${o.name}`, values[o.name] ?? "");
       }
-      if (mostrarContrasena && contrasena) form.append("contrasena", contrasena);
+      if (password) form.append("contrasena", password);
       const res = await fetch(`/api/apps/convertir/${conversion!.id}`, {
         method: "POST",
         body: form,
@@ -206,13 +224,15 @@ export default function DocumentConverter({
           const body = (await res.json()) as { error?: string; code?: string };
           if (body.error) mensaje = body.error;
           if (body.code === "contrasena") {
-            setPideContrasena(true);
-            // Tras pintarse el campo, el cursor va a él.
-            setTimeout(() => contrasenaRef.current?.focus(), 0);
+            // El aviso va en la ventana de la contraseña, no bajo el botón.
+            setVentana({ mensaje, fallida: !!password });
+            setEstado({ tipo: "inicial" });
+            return;
           }
         } catch {
           if (res.status === 413) mensaje = "Los archivos son demasiado grandes.";
         }
+        setVentana(null);
         setEstado({ tipo: "error", mensaje });
         return;
       }
@@ -228,8 +248,10 @@ export default function DocumentConverter({
       a.remove();
       // Se libera en cuanto el navegador ha empezado la descarga.
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      setVentana(null);
       setEstado({ tipo: "hecho", nombre });
     } catch {
+      setVentana(null);
       setEstado({
         tipo: "error",
         mensaje: "No hay conexión con el servidor. Comprueba la red e inténtalo de nuevo.",
@@ -244,264 +266,311 @@ export default function DocumentConverter({
   }
 
   const opcionesVisibles = conversion.options.filter((o) => visible(o, values));
-  const pasoOpciones = opcionesVisibles.length > 0 || mostrarContrasena;
+  const pasoOpciones = opcionesVisibles.length > 0;
 
   return (
-    <div className="space-y-6">
-      {/* 1. Tipo de conversión */}
-      <fieldset>
-        <legend className="mb-2 text-sm font-semibold text-gray-700">
-          1. ¿Qué quieres hacer?
-        </legend>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {conversions.map((c) => {
-            const activa = c.id === conversion.id;
-            return (
-              <label
-                key={c.id}
-                className={`flex cursor-pointer gap-3 rounded-lg border p-4 transition ${
-                  activa
-                    ? "border-belsue bg-belsue/5 ring-1 ring-belsue"
-                    : "border-gray-200 bg-white hover:border-belsue/40"
-                } ${ocupado ? "cursor-not-allowed opacity-60" : ""}`}
-              >
-                <input
-                  type="radio"
-                  name="conversion"
-                  value={c.id}
-                  checked={activa}
-                  disabled={ocupado}
-                  onChange={() => cambiarConversion(c.id)}
-                  className="mt-1 accent-[rgb(var(--belsue))]"
-                />
-                <span>
-                  <span className="block font-semibold text-gray-800">{c.title}</span>
-                  <span className="block text-sm text-gray-500">{c.description}</span>
-                </span>
-              </label>
-            );
-          })}
-        </div>
-      </fieldset>
-
-      {/* 2. Archivos */}
-      <div>
-        <p className="mb-2 text-sm font-semibold text-gray-700">
-          2. {varios ? "Elige los archivos" : "Elige el archivo"}
-        </p>
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            if (!ocupado) setArrastrando(true);
-          }}
-          onDragLeave={() => setArrastrando(false)}
-          onDrop={onDrop}
-          onClick={() => !ocupado && inputRef.current?.click()}
-          onKeyDown={(e) => {
-            if ((e.key === "Enter" || e.key === " ") && !ocupado) {
-              e.preventDefault();
-              inputRef.current?.click();
-            }
-          }}
-          role="button"
-          tabIndex={0}
-          aria-label={varios ? "Añadir archivos" : "Elegir archivo"}
-          className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 text-center transition ${
-            varios && archivos.length > 0 ? "py-5" : "py-10"
-          } ${
-            arrastrando
-              ? "border-belsue bg-belsue/5"
-              : "border-gray-300 bg-white hover:border-belsue/50 hover:bg-gray-50"
-          } ${ocupado ? "cursor-wait opacity-60" : ""}`}
-        >
-          <svg className="h-8 w-8 text-belsue" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor" aria-hidden>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
-          </svg>
-          {!varios && archivos[0] ? (
-            <p className="text-sm text-gray-700">
-              <span className="font-semibold [overflow-wrap:anywhere]">{archivos[0].file.name}</span>{" "}
-              <span className="text-gray-400">({formatSize(archivos[0].file.size)})</span>
-              <span className="mt-1 block text-xs text-gray-500">Pulsa para cambiar de archivo</span>
-            </p>
-          ) : (
-            <p className="text-sm text-gray-600">
-              {varios && archivos.length > 0 ? "Añade más: arrastra aquí o " : "Arrastra aquí o "}
-              <span className="font-semibold text-belsue">
-                pulsa para {varios ? "elegirlos" : "elegirlo"}
-              </span>
-            </p>
-          )}
-          <input
-            ref={inputRef}
-            type="file"
-            accept={conversion.accept}
-            multiple={varios}
-            className="hidden"
-            onChange={(e) => anadir(e.target.files)}
-          />
-        </div>
-        <p className="mt-2 text-xs text-gray-500">{conversion.hint}</p>
-
-        {/* Lista ordenable: el orden es el del resultado. */}
-        {varios && archivos.length > 0 && (
-          <ol className="mt-3 divide-y divide-gray-100 overflow-hidden rounded-lg border border-gray-200 bg-white">
-            {archivos.map((a, i) => (
-              <li key={a.id} className="flex items-center gap-2 py-1 pl-3 pr-1">
-                <span className="w-6 shrink-0 text-sm font-semibold text-belsue">{i + 1}</span>
-                <span className="min-w-0 flex-1 text-sm text-gray-800">
-                  <span className="block truncate" title={a.file.name}>{a.file.name}</span>
-                  <span className="block text-xs text-gray-400">{formatSize(a.file.size)}</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => mover(i, -1)}
-                  disabled={i === 0 || ocupado}
-                  aria-label={`Subir ${a.file.name}`}
-                  title="Subir"
-                  className={BOTON_FILA}
+    <>
+      <div className="space-y-6">
+        {/* 1. Tipo de conversión */}
+        <fieldset>
+          <legend className="mb-2 text-sm font-semibold text-gray-700">
+            1. ¿Qué quieres hacer?
+          </legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {conversions.map((c) => {
+              const activa = c.id === conversion.id;
+              return (
+                <label
+                  key={c.id}
+                  className={`flex cursor-pointer gap-3 rounded-lg border p-4 transition ${
+                    activa
+                      ? "border-belsue bg-belsue/5 ring-1 ring-belsue"
+                      : "border-gray-200 bg-white hover:border-belsue/40"
+                  } ${ocupado ? "cursor-not-allowed opacity-60" : ""}`}
                 >
-                  <Icono d="M4.5 15.75l7.5-7.5 7.5 7.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => mover(i, 1)}
-                  disabled={i === archivos.length - 1 || ocupado}
-                  aria-label={`Bajar ${a.file.name}`}
-                  title="Bajar"
-                  className={BOTON_FILA}
-                >
-                  <Icono d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => quitar(a.id)}
-                  disabled={ocupado}
-                  aria-label={`Quitar ${a.file.name}`}
-                  title="Quitar"
-                  className={`${BOTON_FILA} hover:!text-red-700`}
-                >
-                  <Icono d="M6 18L18 6M6 6l12 12" />
-                </button>
-              </li>
-            ))}
-          </ol>
-        )}
-      </div>
+                  <input
+                    type="radio"
+                    name="conversion"
+                    value={c.id}
+                    checked={activa}
+                    disabled={ocupado}
+                    onChange={() => cambiarConversion(c.id)}
+                    className="mt-1 accent-[rgb(var(--belsue))]"
+                  />
+                  <span>
+                    <span className="block font-semibold text-gray-800">{c.title}</span>
+                    <span className="block text-sm text-gray-500">{c.description}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
 
-      {/* 3. Opciones de la conversión */}
-      {pasoOpciones && (
-        <div className="space-y-3">
-          <p className="text-sm font-semibold text-gray-700">
-            3. {opcionesVisibles.length > 0 ? "Opciones" : "Contraseña"}
+        {/* 2. Archivos */}
+        <div>
+          <p className="mb-2 text-sm font-semibold text-gray-700">
+            2. {varios ? "Elige los archivos" : "Elige el archivo"}
           </p>
-          {opcionesVisibles.map((o) => (
-            <label key={o.name} className="block">
-              <span className="mb-1 block text-sm font-medium text-gray-700">{o.label}</span>
-              {o.type === "select" ? (
-                <select
-                  value={values[o.name] ?? ""}
-                  disabled={ocupado}
-                  onChange={(e) => setValues((v) => ({ ...v, [o.name]: e.target.value }))}
-                  className="h-11 w-full rounded-lg border border-gray-300 px-3 text-base focus:border-belsue focus:outline-none sm:max-w-md sm:text-sm"
-                >
-                  {o.choices?.map((ch) => (
-                    <option key={ch.value} value={ch.value}>
-                      {ch.label}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  type="text"
-                  value={values[o.name] ?? ""}
-                  placeholder={o.placeholder}
-                  disabled={ocupado}
-                  onChange={(e) => setValues((v) => ({ ...v, [o.name]: e.target.value }))}
-                  className="h-11 w-full rounded-lg border border-gray-300 px-3 text-base focus:border-belsue focus:outline-none sm:max-w-md sm:text-sm"
-                />
-              )}
-              {o.help && <span className="mt-1 block text-xs text-gray-500">{o.help}</span>}
-            </label>
-          ))}
-          {mostrarContrasena && (
-            <div>
-              <label htmlFor="contrasena-pdf" className="mb-1 block text-sm font-medium text-gray-700">
-                Contraseña del PDF
-              </label>
-              <div className="flex gap-2 sm:max-w-md">
-                <input
-                  id="contrasena-pdf"
-                  ref={contrasenaRef}
-                  type={verContrasena ? "text" : "password"}
-                  value={contrasena}
-                  disabled={ocupado}
-                  autoComplete="off"
-                  spellCheck={false}
-                  onChange={(e) => setContrasena(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      void convertir();
-                    }
-                  }}
-                  className="h-11 min-w-0 flex-1 rounded-lg border border-gray-300 px-3 text-base focus:border-belsue focus:outline-none sm:text-sm"
-                />
-                <button
-                  type="button"
-                  onClick={() => setVerContrasena((v) => !v)}
-                  aria-pressed={verContrasena}
-                  className="h-11 shrink-0 rounded-lg border border-gray-300 px-3 text-sm text-gray-600 transition hover:bg-gray-50"
-                >
-                  {verContrasena ? "Ocultar" : "Mostrar"}
-                </button>
-              </div>
-              <span className="mt-1 block text-xs text-gray-500">
-                {conversion.asksPassword
-                  ? "Déjala en blanco si el PDF se abre sin contraseña pero no deja imprimir o copiar. "
-                  : ""}
-                Solo se usa para abrir el PDF: no se guarda.
-              </span>
-            </div>
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              if (!ocupado) setArrastrando(true);
+            }}
+            onDragLeave={() => setArrastrando(false)}
+            onDrop={onDrop}
+            onClick={() => !ocupado && inputRef.current?.click()}
+            onKeyDown={(e) => {
+              if ((e.key === "Enter" || e.key === " ") && !ocupado) {
+                e.preventDefault();
+                inputRef.current?.click();
+              }
+            }}
+            role="button"
+            tabIndex={0}
+            aria-label={varios ? "Añadir archivos" : "Elegir archivo"}
+            className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 text-center transition ${
+              varios && archivos.length > 0 ? "py-5" : "py-10"
+            } ${
+              arrastrando
+                ? "border-belsue bg-belsue/5"
+                : "border-gray-300 bg-white hover:border-belsue/50 hover:bg-gray-50"
+            } ${ocupado ? "cursor-wait opacity-60" : ""}`}
+          >
+            <svg className="h-8 w-8 text-belsue" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor" aria-hidden>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+            </svg>
+            {!varios && archivos[0] ? (
+              <p className="text-sm text-gray-700">
+                <span className="font-semibold [overflow-wrap:anywhere]">{archivos[0].file.name}</span>{" "}
+                <span className="text-gray-400">({formatSize(archivos[0].file.size)})</span>
+                <span className="mt-1 block text-xs text-gray-500">Pulsa para cambiar de archivo</span>
+              </p>
+            ) : (
+              <p className="text-sm text-gray-600">
+                {varios && archivos.length > 0 ? "Añade más: arrastra aquí o " : "Arrastra aquí o "}
+                <span className="font-semibold text-belsue">
+                  pulsa para {varios ? "elegirlos" : "elegirlo"}
+                </span>
+              </p>
+            )}
+            <input
+              ref={inputRef}
+              type="file"
+              accept={conversion.accept}
+              multiple={varios}
+              className="hidden"
+              onChange={(e) => anadir(e.target.files)}
+            />
+          </div>
+          <p className="mt-2 text-xs text-gray-500">{conversion.hint}</p>
+
+          {/* Lista ordenable: el orden es el del resultado. */}
+          {varios && archivos.length > 0 && (
+            <ol className="mt-3 divide-y divide-gray-100 overflow-hidden rounded-lg border border-gray-200 bg-white">
+              {archivos.map((a, i) => (
+                <li key={a.id} className="flex items-center gap-2 py-1 pl-3 pr-1">
+                  <span className="w-6 shrink-0 text-sm font-semibold text-belsue">{i + 1}</span>
+                  <span className="min-w-0 flex-1 text-sm text-gray-800">
+                    <span className="block truncate" title={a.file.name}>{a.file.name}</span>
+                    <span className="block text-xs text-gray-400">{formatSize(a.file.size)}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => mover(i, -1)}
+                    disabled={i === 0 || ocupado}
+                    aria-label={`Subir ${a.file.name}`}
+                    title="Subir"
+                    className={BOTON_FILA}
+                  >
+                    <Icono d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => mover(i, 1)}
+                    disabled={i === archivos.length - 1 || ocupado}
+                    aria-label={`Bajar ${a.file.name}`}
+                    title="Bajar"
+                    className={BOTON_FILA}
+                  >
+                    <Icono d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => quitar(a.id)}
+                    disabled={ocupado}
+                    aria-label={`Quitar ${a.file.name}`}
+                    title="Quitar"
+                    className={`${BOTON_FILA} hover:!text-red-700`}
+                  >
+                    <Icono d="M6 18L18 6M6 6l12 12" />
+                  </button>
+                </li>
+              ))}
+            </ol>
           )}
         </div>
-      )}
 
-      {/* Convertir */}
-      <div className="space-y-3">
-        <button
-          type="button"
-          onClick={convertir}
-          disabled={archivos.length === 0 || ocupado || !!aviso}
-          className="inline-flex items-center gap-2 rounded-lg bg-belsue px-5 py-2.5 text-sm font-medium text-white transition hover:bg-belsue-700 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {ocupado && (
-            <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden>
-              <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" className="opacity-25" />
-              <path d="M22 12a10 10 0 00-10-10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-            </svg>
-          )}
-          {ocupado ? "Convirtiendo…" : "Convertir y descargar"}
-        </button>
+        {/* 3. Opciones de la conversión */}
+        {pasoOpciones && (
+          <div className="space-y-3">
+            <p className="text-sm font-semibold text-gray-700">
+              3. Opciones
+            </p>
+            {opcionesVisibles.map((o) => (
+              <label key={o.name} className="block">
+                <span className="mb-1 block text-sm font-medium text-gray-700">{o.label}</span>
+                {o.type === "select" ? (
+                  <select
+                    value={values[o.name] ?? ""}
+                    disabled={ocupado}
+                    onChange={(e) => setValues((v) => ({ ...v, [o.name]: e.target.value }))}
+                    className="h-11 w-full rounded-lg border border-gray-300 px-3 text-base focus:border-belsue focus:outline-none sm:max-w-md sm:text-sm"
+                  >
+                    {o.choices?.map((ch) => (
+                      <option key={ch.value} value={ch.value}>
+                        {ch.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    value={values[o.name] ?? ""}
+                    placeholder={o.placeholder}
+                    disabled={ocupado}
+                    onChange={(e) => setValues((v) => ({ ...v, [o.name]: e.target.value }))}
+                    className="h-11 w-full rounded-lg border border-gray-300 px-3 text-base focus:border-belsue focus:outline-none sm:max-w-md sm:text-sm"
+                  />
+                )}
+                {o.help && <span className="mt-1 block text-xs text-gray-500">{o.help}</span>}
+              </label>
+            ))}
+          </div>
+        )}
 
-        <div aria-live="polite">
-          {aviso && estado.tipo !== "convirtiendo" && (
-            <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-              {aviso}
-            </p>
-          )}
-          {!aviso && estado.tipo === "error" && (
-            <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-              {estado.mensaje}
-            </p>
-          )}
-          {estado.tipo === "hecho" && (
-            <p className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
-              Listo. Se ha descargado <span className="font-semibold">{estado.nombre}</span>. Los
-              archivos ya se han borrado del servidor.
-            </p>
-          )}
+        {/* Convertir */}
+        <div className="space-y-3">
+          <button
+            type="button"
+            onClick={() => void convertir()}
+            disabled={archivos.length === 0 || ocupado || !!aviso}
+            className="inline-flex items-center gap-2 rounded-lg bg-belsue px-5 py-2.5 text-sm font-medium text-white transition hover:bg-belsue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {ocupado && (
+              <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden>
+                <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" className="opacity-25" />
+                <path d="M22 12a10 10 0 00-10-10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+              </svg>
+            )}
+            {ocupado ? "Convirtiendo…" : "Convertir y descargar"}
+          </button>
+
+          <div aria-live="polite">
+            {aviso && estado.tipo !== "convirtiendo" && (
+              <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                {aviso}
+              </p>
+            )}
+            {!aviso && estado.tipo === "error" && (
+              <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                {estado.mensaje}
+              </p>
+            )}
+            {estado.tipo === "hecho" && (
+              <p className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
+                Listo. Se ha descargado <span className="font-semibold">{estado.nombre}</span>. Los
+                archivos ya se han borrado del servidor.
+              </p>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+
+      {/* Ventana de la contraseña: solo aparece si el PDF la pide. El margen
+          va con ! porque los space-y de los contenedores anularían el centrado. */}
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="titulo-contrasena"
+        onCancel={(e) => {
+          e.preventDefault();
+          if (!ocupado) olvidarContrasena();
+        }}
+        className="!m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-gray-200 bg-white p-0 shadow-xl backdrop:bg-gray-900/40"
+      >
+        <form onSubmit={enviarContrasena} className="space-y-4 p-6">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-belsue-50 text-belsue">
+              <Icono d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+            </span>
+            <div className="min-w-0">
+              <h2 id="titulo-contrasena" className="text-base font-semibold text-gray-900">
+                Este PDF tiene contraseña
+              </h2>
+              <p
+                className={`mt-1 text-sm [overflow-wrap:anywhere] ${ventana?.fallida ? "text-red-700" : "text-gray-600"}`}
+                role={ventana?.fallida ? "alert" : undefined}
+              >
+                {ventana?.mensaje}
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="contrasena-pdf" className="mb-1 block text-sm font-medium text-gray-700">
+              Contraseña del PDF
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="contrasena-pdf"
+                ref={contrasenaRef}
+                type={verContrasena ? "text" : "password"}
+                value={contrasena}
+                disabled={ocupado}
+                autoComplete="off"
+                spellCheck={false}
+                onChange={(e) => setContrasena(e.target.value)}
+                className={`h-11 min-w-0 flex-1 rounded-lg border px-3 text-base focus:border-belsue focus:outline-none sm:text-sm ${
+                  ventana?.fallida ? "border-red-300" : "border-gray-300"
+                }`}
+              />
+              <button
+                type="button"
+                onClick={() => setVerContrasena((v) => !v)}
+                aria-pressed={verContrasena}
+                className="h-11 shrink-0 rounded-lg border border-gray-300 px-3 text-sm text-gray-600 transition hover:bg-gray-50"
+              >
+                {verContrasena ? "Ocultar" : "Mostrar"}
+              </button>
+            </div>
+            <p className="mt-1 text-xs text-gray-500">Solo se usa para abrir el PDF: no se guarda.</p>
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={olvidarContrasena}
+              disabled={ocupado}
+              className="h-11 rounded-lg px-4 text-sm font-medium text-gray-600 transition hover:bg-gray-100 disabled:opacity-50"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={ocupado || !contrasena}
+              className="inline-flex h-11 items-center gap-2 rounded-lg bg-belsue px-5 text-sm font-medium text-white transition hover:bg-belsue-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {ocupado && (
+                <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden>
+                  <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" className="opacity-25" />
+                  <path d="M22 12a10 10 0 00-10-10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                </svg>
+              )}
+              {ocupado ? "Comprobando…" : "Continuar"}
+            </button>
+          </div>
+        </form>
+      </dialog>
+    </>
   );
 }

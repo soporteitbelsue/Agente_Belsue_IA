@@ -17,8 +17,7 @@ export const quitarContrasena: Conversion = {
   maxBytes: 50 * MB,
   maxTotalBytes: 50 * MB,
   ...SINGLE_FILE,
-  asksPassword: true,
-  hint: "Hasta 50 MB. Se descarga una copia sin contraseña; tu original no cambia.",
+  hint: "Hasta 50 MB. Si el PDF pide contraseña, te la preguntaremos al convertir. Tu original no cambia.",
 
   validate(head) {
     return looksLikePdf(head) ? null : NOT_A_PDF;

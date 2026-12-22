@@ -32,7 +32,7 @@ export function getConversion(id: string): Conversion | undefined {
 /** Lo que necesita la pantalla, sin las funciones (no viajan al navegador). */
 export function conversionSummaries(): ConversionSummary[] {
   return CONVERSIONS.map(
-    ({ id, title, description, extensions, accept, maxBytes, maxTotalBytes, files, options, hint, asksPassword }) => ({
+    ({ id, title, description, extensions, accept, maxBytes, maxTotalBytes, files, options, hint }) => ({
       id,
       title,
       description,
@@ -43,7 +43,6 @@ export function conversionSummaries(): ConversionSummary[] {
       files,
       options,
       hint,
-      asksPassword: asksPassword ?? false,
     }),
   );
 }
