@@ -355,7 +355,7 @@ export default function DocumentList() {
               className="rounded-lg border border-gray-200 p-3 text-sm"
             >
               <div className="mb-2 flex items-start justify-between gap-2">
-                <span className="font-medium text-gray-800">{doc.name}</span>
+                <span className="min-w-0 font-medium text-gray-800 [overflow-wrap:anywhere]">{doc.name}</span>
                 <CategoryBadge category={doc.category} />
               </div>
               <dl className="space-y-1 text-gray-500">

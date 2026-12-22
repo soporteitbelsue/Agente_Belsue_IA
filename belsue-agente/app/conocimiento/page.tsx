@@ -469,7 +469,7 @@ function ConocimientoContent() {
             className="flex flex-col rounded-lg border border-gray-200 bg-white p-4 shadow-sm"
           >
             <div className="mb-2 flex items-start justify-between gap-2">
-              <h3 className="font-semibold text-gray-800">{item.name}</h3>
+              <h3 className="min-w-0 font-semibold text-gray-800 [overflow-wrap:anywhere]">{item.name}</h3>
               <div className="flex shrink-0 flex-wrap justify-end gap-1">
                 <span
                   className={`rounded px-2 py-0.5 text-xs font-medium ${
@@ -499,7 +499,7 @@ function ConocimientoContent() {
                 {item.content}
               </p>
             ) : (
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-gray-500 [overflow-wrap:anywhere]">
                 {item.description || (
                   <span className="text-gray-400">Sin descripción</span>
                 )}

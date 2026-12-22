@@ -148,7 +148,7 @@ export default function CursosPage() {
             }`}
           >
             <div className="flex items-start justify-between gap-2">
-              <h3 className="font-semibold text-gray-800">{course.title}</h3>
+              <h3 className="min-w-0 font-semibold text-gray-800 [overflow-wrap:anywhere]">{course.title}</h3>
               {/* Solo lo ve administración: al equipo no le llegan borradores. */}
               {!course.published && (
                 <span
