@@ -186,12 +186,8 @@ export default function ChatHeader({
           <Icon d={ICONS.menu} className="h-6 w-6" />
         </button>
 
-        <span
-          aria-hidden
-          className="glow-ring flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-belsue text-[18px] font-bold text-white"
-        >
-          B
-        </span>
+        {/* Logo del portal (el robot en El Formador), con el aro dorado. */}
+        <PortalLogo scope={scope} className="glow-ring h-10 w-10 rounded-full bg-[#fff]" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-base font-semibold leading-tight text-ios-label">
             Asistente Belsué

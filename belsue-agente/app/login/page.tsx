@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
+import PortalLogo from "@/components/PortalLogo";
 
 function LoginForm() {
   const router = useRouter();
@@ -49,9 +50,8 @@ function LoginForm() {
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4">
       <div className="animate-rise relative mb-7 flex flex-col items-center">
-        <span className="glow-ring flex h-14 w-14 items-center justify-center rounded-full bg-belsue text-xl font-bold text-white">
-          B
-        </span>
+        {/* La mascota de El Formador, el robot, como logo del asistente. */}
+        <PortalLogo scope="seguros" className="glow-ring h-16 w-16 rounded-full bg-[#fff]" />
         <h1 className="text-glow mt-4 text-2xl font-bold tracking-tight">
           Asistente Belsué
         </h1>
