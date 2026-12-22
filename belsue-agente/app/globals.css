@@ -3,8 +3,11 @@
 @tailwind utilities;
 
 /* ============================================================
-   Tema claro: fondo gris muy suave, tarjetas blancas y el granate
-   corporativo, con toques de cristal y brillo discretos. Todos los
+   Tema "Petróleo" (diciembre 2026): fondo verde agua muy claro,
+   tarjetas blancas, azul petróleo como color principal y un ámbar
+   cálido de chispa. Las variables conservan el nombre "belsue" y
+   "ember" para no tocar las clases de cada componente: belsue = el
+   color principal (petróleo), ember = el acento (ámbar). Todos los
    colores de Tailwind (gray, belsue, ember y los de estado) leen de
    aquí en canales RGB, para que funcionen también con opacidad
    (bg-belsue/10, etc.). Cambiar el tema = cambiar estos valores.
@@ -13,7 +16,7 @@
   color-scheme: light;
 
   /* Fondo general y superficies */
-  --bg: 244 245 248; /* #f4f5f8 */
+  --bg: 238 243 242; /* #eef3f2 */
   --surface: 255 255 255; /* tarjetas (bg-white) */
   --surface-raised: 255 255 255;
   --field: 255 255 255; /* campos de texto */
@@ -30,18 +33,20 @@
   --gray-800: 31 41 55;
   --gray-900: 17 24 39;
 
-  /* Granate Belsué. El corporativo sirve para todo sobre claro; el
-     "bright" se usa en filos, focos y brillos. */
-  --belsue: 138 12 60; /* #8a0c3c, el corporativo */
-  --belsue-700: 109 10 48; /* hover: un punto más oscuro */
-  --belsue-bright: 176 24 82; /* #b01852: filos, focos y brillos */
-  --belsue-text: 138 12 60; /* texto en granate: el corporativo */
-  --belsue-50: 251 234 240;
-  --belsue-100: 244 198 214;
+  /* Color principal: azul petróleo. El "bright" se usa en filos y
+     focos; el "text", un punto más oscuro, para texto pequeño. */
+  --belsue: 14 107 102; /* #0e6b66 */
+  --belsue-700: 10 82 78; /* hover: #0a524e */
+  --belsue-bright: 18 128 121; /* #128079: filos y focos */
+  --belsue-text: 11 87 83; /* #0b5753: texto en petróleo */
+  --belsue-50: 226 240 237; /* #e2f0ed */
+  --belsue-100: 196 226 220;
+  /* Petróleo profundo: barra lateral del chat y cabecera. */
+  --deep: 12 46 44; /* #0c2e2c */
 
-  /* Naranja de acento (solo de chispa) */
-  --ember: 255 138 61; /* #ff8a3d */
-  --ember-500: 245 110 40;
+  /* Ámbar de acento (solo de chispa) */
+  --ember: 242 181 68; /* #f2b544 */
+  --ember-500: 224 160 40;
 
   /* Estados (los de Tailwind) */
   --red-50: 254 242 242;
@@ -75,33 +80,36 @@
      como clases ios-*. El granate queda como acento: burbuja del
      usuario, enviar, avatar del asistente e iconos de cabecera.
      ---------------------------------------------------------- */
-  --ios-accent: #8a0c3c;
-  --ios-accent-hover: #74092f;
-  --ios-bg: #f2f2f7;
+  --ios-accent: #0e6b66;
+  --ios-accent-hover: #0a524e;
+  --ios-bg: #eef3f2;
   --ios-surface: #ffffff;
-  --ios-surface-hover: #ebebf0; /* superficie blanca al pasar el ratón */
-  --ios-label: #1c1c1e;
-  --ios-secondary: #636366;
-  --ios-body: #3a3a3c;
-  --ios-fill: rgba(120, 120, 128, 0.12);
-  --ios-fill-active: rgba(120, 120, 128, 0.14);
-  --ios-fill-hover: rgba(120, 120, 128, 0.2);
-  --ios-separator: rgba(60, 60, 67, 0.12);
-  --ios-border: rgba(60, 60, 67, 0.16);
+  --ios-surface-hover: #e6efed; /* superficie blanca al pasar el ratón */
+  --ios-label: #10292a;
+  --ios-secondary: #4f6a69;
+  --ios-body: #34504f;
+  --ios-fill: rgba(16, 63, 60, 0.07);
+  --ios-fill-active: rgba(16, 63, 60, 0.1);
+  --ios-fill-hover: rgba(16, 63, 60, 0.13);
+  --ios-separator: rgba(16, 41, 42, 0.09);
+  --ios-border: rgba(16, 41, 42, 0.12);
   /* Barras translúcidas: cabecera y caja de entrada sobre el fondo, y la
      barra lateral sobre blanco. */
-  --ios-bar: rgba(242, 242, 247, 0.8);
+  --ios-bar: rgba(238, 243, 242, 0.82);
   --ios-sidebar: rgba(255, 255, 255, 0.72);
   --ios-blur: 24px;
-  --ios-font: -apple-system, BlinkMacSystemFont, "SF Pro Text",
-    "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  /* Plus Jakarta Sans, alojada en nuestro servidor (next/font, ver
+     app/layout.tsx): el navegador no la pide a Google. */
+  --app-font: var(--font-jakarta), "Segoe UI Variable Text", "Segoe UI",
+    system-ui, sans-serif;
+  --ios-font: var(--app-font);
   --ios-radius-bubble: 20px;
-  --ios-radius-card: 14px;
+  --ios-radius-card: 16px;
   --ios-radius-field: 12px;
-  --ios-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --ios-shadow: 0 1px 2px rgba(16, 41, 42, 0.06);
   /* Píldora de entrada: sombra suave y, al escribir, un anillo de acento. */
-  --ios-shadow-raised: 0 2px 10px rgba(0, 0, 0, 0.06);
-  --ios-focus-ring: 0 2px 10px rgba(0, 0, 0, 0.06), 0 0 0 3px rgba(138, 12, 60, 0.18);
+  --ios-shadow-raised: 0 1px 2px rgba(16, 41, 42, 0.06), 0 12px 32px -18px rgba(16, 41, 42, 0.3);
+  --ios-focus-ring: 0 1px 2px rgba(16, 41, 42, 0.06), 0 12px 32px -18px rgba(16, 41, 42, 0.3), 0 0 0 3px rgba(14, 107, 102, 0.2);
 }
 
 html,
@@ -111,13 +119,9 @@ body {
 
 body {
   color: var(--foreground);
-  /* Dos resplandores fijos y muy tenues (granate arriba, un toque cálido
-     abajo): dan calidez al gris sin moverse ni distraer. */
-  background:
-    radial-gradient(60rem 40rem at 8% -10%, rgb(var(--belsue) / 0.07), transparent 60%),
-    radial-gradient(50rem 36rem at 105% 110%, rgb(var(--ember) / 0.06), transparent 60%),
-    rgb(var(--bg));
-  background-attachment: fixed;
+  font-family: var(--app-font);
+  /* Fondo plano: el color lo ponen la barra lateral y los acentos. */
+  background: rgb(var(--bg));
   /* Cursor de flecha por defecto: evita que aparezca la "rayita de escribir"
      (I-beam) sobre textos que no son editables. */
   cursor: default;
@@ -180,29 +184,14 @@ button:disabled,
   background-color: rgb(var(--surface) / var(--tw-bg-opacity, 1));
 }
 
-/* Relleno de acento: granate corporativo con una luz suave arriba a la
-   izquierda, como un satinado. Es una imagen encima del color, así el
-   hover:bg-belsue-700 sigue funcionando por debajo. */
-.bg-belsue {
-  background-image: linear-gradient(
-    150deg,
-    rgb(255 255 255 / 0.14),
-    transparent 55%
-  );
-}
-
-/* Los botones de acento, además, tienen un halo granate suave. */
+/* Botones de acento: color plano con una sombra corta, sin brillos. */
 button.bg-belsue,
 a.bg-belsue {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.15),
-    0 6px 18px -8px rgb(var(--belsue) / 0.7);
+  box-shadow: 0 1px 2px rgb(var(--deep) / 0.2);
 }
 button.bg-belsue:not(:disabled):hover,
 a.bg-belsue:hover {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.2),
-    0 10px 26px -8px rgb(var(--belsue) / 0.8);
+  box-shadow: 0 6px 16px -8px rgb(var(--belsue) / 0.6);
 }
 
 /* Texto granate y filos: salen de variables propias para poder
@@ -245,27 +234,18 @@ select:focus-visible {
     0 14px 36px -18px rgb(15 23 42 / 0.25);
 }
 
-/* Cabecera: barra granate corporativa, satinada, con una línea de luz
-   abajo que solo al final se calienta hacia el naranja. */
+/* Cabecera: petróleo profundo plano (el mismo de la barra lateral del
+   chat), con un filo ámbar muy fino abajo. */
 .header-glow {
   position: relative;
-  background:
-    linear-gradient(100deg, rgb(255 255 255 / 0.1), transparent 45%),
-    rgb(var(--belsue));
-  box-shadow: 0 4px 18px -8px rgb(var(--belsue) / 0.6);
+  background: rgb(var(--deep));
 }
 .header-glow::after {
   content: "";
   position: absolute;
   inset: auto 0 0 0;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgb(255 255 255 / 0.35) 25%,
-    rgb(var(--ember) / 0.7) 85%,
-    transparent
-  );
+  height: 2px;
+  background: linear-gradient(90deg, rgb(var(--ember)), rgb(var(--ember) / 0) 40%);
 }
 
 /* Aro luminoso para logos y avatares, como un radar. */
@@ -303,11 +283,26 @@ select:focus-visible {
   backdrop-filter: blur(var(--ios-blur));
 }
 
-/* Barra lateral de cristal sobre el fondo gris. */
+/* Barra lateral del chat: petróleo profundo, opaca. Redefine aquí dentro
+   los colores del chat (texto claro, rellenos translúcidos, acento ámbar),
+   así el componente es el mismo y solo cambia su paleta. */
 .ios-sidebar {
-  background: var(--ios-sidebar);
-  -webkit-backdrop-filter: blur(var(--ios-blur));
-  backdrop-filter: blur(var(--ios-blur));
+  background: rgb(var(--deep));
+  color-scheme: dark;
+  --ios-label: #ffffff;
+  --ios-body: #ddebe8;
+  --ios-secondary: #a9c7c2;
+  --ios-surface: rgba(255, 255, 255, 0.07);
+  --ios-surface-hover: rgba(255, 255, 255, 0.13);
+  --ios-fill: rgba(255, 255, 255, 0.08);
+  --ios-fill-active: rgba(255, 255, 255, 0.12);
+  --ios-fill-hover: rgba(255, 255, 255, 0.15);
+  --ios-separator: rgba(255, 255, 255, 0.08);
+  --ios-border: rgba(255, 255, 255, 0.12);
+  --ios-accent: #f2b544;
+  --ios-accent-hover: #f6c76a;
+  --ios-shadow: none;
+  color: var(--ios-label);
 }
 
 /* Campo sin caja propia (la pone su contenedor): anula el fondo y el halo

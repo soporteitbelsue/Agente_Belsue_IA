@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import SessionWrapper from "@/components/SessionWrapper";
 import SiteHeader from "@/components/SiteHeader";
@@ -17,6 +18,18 @@ import { loadCategories } from "@/lib/categoriesServer";
  */
 export const dynamic = "force-dynamic";
 
+/**
+ * Tipografía de la aplicación. next/font la descarga al compilar y la sirve
+ * desde nuestro propio dominio: el navegador no hace ninguna petición a
+ * Google. Se expone como la variable CSS --font-jakarta (ver globals.css).
+ */
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-jakarta",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "Asistente Belsué",
   description: "Asistente interno de IA de Belsué Mediación de Seguros.",
@@ -32,7 +45,7 @@ export default async function RootLayout({
   const categories = await loadCategories();
 
   return (
-    <html lang="es">
+    <html lang="es" className={jakarta.variable}>
       <body className="flex h-screen flex-col text-gray-800 antialiased">
         <SessionWrapper>
           <CategoriesProvider initial={categories}>

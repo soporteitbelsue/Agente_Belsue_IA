@@ -188,7 +188,7 @@ export default function ChatHeader({
 
         <span
           aria-hidden
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ios-accent text-[17px] font-semibold text-white"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ember text-[18px] font-bold text-[rgb(var(--deep))]"
         >
           B
         </span>
@@ -206,11 +206,13 @@ export default function ChatHeader({
         {scope === "seguros" && (
           <Link
             href={APPS_PATH}
-            aria-label="Apps"
             title="Apps"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ios-fill text-ios-accent transition-colors duration-150 hover:bg-ios-fill-hover"
+            className="flex h-11 shrink-0 items-center gap-2 rounded-xl bg-ios-surface px-3 text-[15px] font-semibold text-ios-label shadow-ios transition-colors duration-150 hover:bg-ios-surface-hover lg:px-4"
           >
-            <Icon d={APPS_ICON} />
+            <span className="text-ios-accent">
+              <Icon d={APPS_ICON} />
+            </span>
+            <span className="sr-only lg:not-sr-only">Apps</span>
           </Link>
         )}
 
@@ -224,13 +226,15 @@ export default function ChatHeader({
             onClick={() => setPortalsOpen((o) => !o)}
             aria-haspopup="true"
             aria-expanded={portalsOpen}
-            aria-label="Cambiar de portal"
             title="Cambiar de portal"
-            className={`flex h-11 w-11 items-center justify-center rounded-full text-ios-accent transition-colors duration-150 ${
-              portalsOpen ? "bg-ios-fill-hover" : "bg-ios-fill hover:bg-ios-fill-hover"
+            className={`flex h-11 items-center gap-2 rounded-xl px-3 text-[15px] font-semibold text-ios-label shadow-ios transition-colors duration-150 lg:px-4 ${
+              portalsOpen ? "bg-ios-surface-hover" : "bg-ios-surface hover:bg-ios-surface-hover"
             }`}
           >
-            <Icon d={ICONS.portals} />
+            <span className="text-ios-accent">
+              <Icon d={ICONS.portals} />
+            </span>
+            <span className="sr-only lg:not-sr-only">Portales</span>
           </button>
 
           {portalsOpen && (

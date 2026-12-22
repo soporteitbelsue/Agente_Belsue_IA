@@ -69,9 +69,8 @@ function Workspace({ scope }: { scope: AgentScope }) {
             className="absolute inset-0 bg-black/30"
             onClick={() => setDrawerOpen(false)}
           />
-          {/* En el cajón la barra va opaca: detrás hay un velo oscuro, no el
-              chat, y el cristal se vería sucio. */}
-          <aside className="animate-slide-in absolute left-0 top-0 h-full w-[85%] max-w-[320px] bg-ios-bg shadow-xl">
+          {/* En el cajón, la misma barra oscura que en escritorio. */}
+          <aside className="ios-sidebar animate-slide-in absolute left-0 top-0 h-full w-[85%] max-w-[320px] shadow-xl">
             <ConversationSidebar
               scope={scope}
               onNavigate={() => setDrawerOpen(false)}
