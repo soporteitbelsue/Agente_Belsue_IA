@@ -188,7 +188,7 @@ export default function ChatHeader({
 
         <span
           aria-hidden
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ember text-[18px] font-bold text-[rgb(var(--deep))]"
+          className="glow-ring flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-belsue text-[18px] font-bold text-white"
         >
           B
         </span>

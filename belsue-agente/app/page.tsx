@@ -24,26 +24,6 @@ const PORTAL_HIGHLIGHTS: Record<AgentScope, string[]> = {
   ],
 };
 
-/**
- * Puntos del fondo. Cada uno con su sitio, su tamaño y sus ritmos: los dos
- * valores de duración y retardo corresponden a las dos animaciones que llevan
- * encima (flotar y parpadear). Al no ser múltiplos entre sí, la combinación
- * tarda muchísimo en repetirse y no se percibe el bucle.
- */
-const DOTS: {
-  style: React.CSSProperties;
-  delay: string;
-  duration: string;
-}[] = [
-  { style: { left: "12%", top: "18%", width: 12, height: 12 }, delay: "0s, 0s", duration: "13s, 8s" },
-  { style: { right: "18%", top: "26%", width: 8, height: 8 }, delay: "-4s, -2s", duration: "10s, 6.5s" },
-  { style: { left: "28%", bottom: "16%", width: 10, height: 10 }, delay: "-8s, -5s", duration: "15s, 9s" },
-  { style: { right: "30%", bottom: "24%", width: 6, height: 6 }, delay: "-6s, -3s", duration: "11s, 7s" },
-  { style: { left: "46%", top: "10%", width: 7, height: 7 }, delay: "-2s, -6s", duration: "12s, 8.5s" },
-  { style: { right: "10%", top: "52%", width: 9, height: 9 }, delay: "-9s, -4s", duration: "14s, 7.5s" },
-  { style: { left: "6%", bottom: "34%", width: 5, height: 5 }, delay: "-5s, -1s", duration: "9s, 6s" },
-];
-
 function Check() {
   return (
     <svg
@@ -143,45 +123,6 @@ export default async function HomePage() {
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">
-      {/* Formas de fondo, muy tenues: dan color y movimiento sin restar
-          legibilidad ni competir con las tarjetas. Los desfases negativos
-          arrancan cada una en un punto distinto de su recorrido, para que no
-          se muevan todas a la vez. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="animate-drift absolute -right-32 -top-40 h-[28rem] w-[28rem] rounded-full bg-belsue-100/40 blur-[2px]" />
-        <div
-          style={{ animationDelay: "-13s" }}
-          className="animate-drift absolute -bottom-48 -left-40 h-[30rem] w-[30rem] rounded-full bg-belsue-100/25"
-        />
-
-        {/* Forma irregular que gira: al no ser redonda, parece deformarse. */}
-        <div className="animate-spin-slow absolute -left-24 top-1/3 h-72 w-72 rounded-[42%_58%_54%_46%/48%_44%_56%_52%] bg-belsue/[0.04]" />
-        <div
-          style={{ animationDelay: "-25s" }}
-          className="animate-spin-slow absolute -right-16 bottom-10 h-64 w-64 rounded-[55%_45%_40%_60%/50%_55%_45%_50%] bg-belsue/[0.05]"
-        />
-
-        {/* Auroras: manchas grandes y difuminadas que vagan por el fondo. */}
-        <div className="animate-aurora absolute left-[8%] top-[8%] h-80 w-80 rounded-full bg-belsue-100/35 blur-3xl" />
-        <div
-          style={{ animationDelay: "-17s" }}
-          className="animate-aurora absolute right-[6%] bottom-[6%] h-96 w-96 rounded-full bg-belsue/[0.06] blur-3xl"
-        />
-
-        {/* Puntos flotando y parpadeando, cada uno a su ritmo. */}
-        {DOTS.map((dot, i) => (
-          <div
-            key={i}
-            style={{
-              ...dot.style,
-              animationDelay: dot.delay,
-              animationDuration: dot.duration,
-            }}
-            className={`animate-float-twinkle absolute rounded-full ${i % 2 ? "bg-[rgb(var(--belsue-text)/0.6)] shadow-[0_0_10px_rgb(var(--belsue-text))]" : "bg-[rgb(var(--belsue-bright)/0.7)] shadow-[0_0_10px_rgb(var(--belsue-bright))]"}`}
-          />
-        ))}
-      </div>
-
       <div className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 py-12">
         <div className="animate-rise mb-10 text-center">
           <h1 className="text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">

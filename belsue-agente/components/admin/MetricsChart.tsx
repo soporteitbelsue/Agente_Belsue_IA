@@ -46,8 +46,8 @@ export default function MetricsChart({ days }: { days: DayMetrics[] }) {
           {
             label: "Consultas",
             data: values,
-            borderColor: "#0e6b66",
-            backgroundColor: "rgba(14, 107, 102, 0.1)",
+            borderColor: "#8a0c3c",
+            backgroundColor: "rgba(138, 12, 60, 0.1)",
             fill: true,
             tension: 0.3,
             pointRadius: 2,

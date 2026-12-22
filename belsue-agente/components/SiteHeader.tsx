@@ -25,7 +25,7 @@ function initials(name: string): string {
 /** Páginas que pertenecen a un portal pero reciben el ámbito por query param. */
 const SCOPED_PAGES = ["/documentos", "/conocimiento"];
 
-/** Pestaña de la barra superior. La activa va en blanco sobre el granate. */
+/** Pestaña de la barra superior. La activa, en granate con subrayado dorado. */
 function NavTab({
   href,
   active,
@@ -39,10 +39,10 @@ function NavTab({
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+      className={`relative rounded-lg px-3 py-1.5 text-sm font-medium transition ${
         active
-          ? "bg-white text-belsue shadow-sm"
-          : "text-white/85 hover:bg-white/15 hover:text-white"
+          ? "bg-belsue-50 font-semibold text-belsue after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-ember"
+          : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
       }`}
     >
       {children}
@@ -77,7 +77,7 @@ function HeaderInner() {
   const inAdmin = pathname.startsWith("/admin");
 
   return (
-    <header className="header-glow z-30 text-white">
+    <header className="header-glow z-30 text-gray-800">
       {/* A todo el ancho, no centrada: el contenido de la aplicación (barra
           lateral, conversación y panel de fuentes) también ocupa toda la
           pantalla, y una cabecera estrecha dejaba los lados vacíos.
@@ -101,7 +101,7 @@ function HeaderInner() {
               {portal?.title ?? (inAdmin ? "Administración" : "Asistente Belsué")}
             </span>
             {portal && (
-              <span className="hidden text-xs text-white/70 sm:block">
+              <span className="hidden text-xs text-gray-500 sm:block">
                 Asistente Belsué
               </span>
             )}
@@ -152,8 +152,8 @@ function HeaderInner() {
                 aria-current={pathname.startsWith(APPS_PATH) ? "page" : undefined}
                 className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium transition ${
                   pathname.startsWith(APPS_PATH)
-                    ? "bg-white text-belsue shadow-sm"
-                    : "bg-white/15 text-white hover:bg-white/25"
+                    ? "bg-belsue text-white"
+                    : "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
                 }`}
               >
                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" aria-hidden>
@@ -168,7 +168,7 @@ function HeaderInner() {
               <Link
                 href="/"
                 title="Cambiar de portal"
-                className="inline-flex items-center gap-1.5 rounded-md bg-white/15 px-2.5 py-1.5 text-sm font-medium text-white transition hover:bg-white/25"
+                className="inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
               >
                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
@@ -181,9 +181,9 @@ function HeaderInner() {
             <Link
               href="/cuenta/contrasena"
               title="Cambiar mi contraseña"
-              className="flex items-center gap-2 rounded-md px-1.5 py-1 transition hover:bg-white/15"
+              className="flex items-center gap-2 rounded-md px-1.5 py-1 transition hover:bg-gray-100"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-xs font-bold ring-1 ring-white/40">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-belsue-50 text-xs font-bold text-belsue ring-1 ring-belsue-100">
                 {initials(user.name ?? "?")}
               </span>
               <span className="hidden text-sm font-medium lg:inline">
@@ -192,7 +192,7 @@ function HeaderInner() {
             </Link>
             <button
               onClick={() => signOut({ callbackUrl: "/login" })}
-              className="flex items-center gap-1 rounded-md bg-white/10 px-2.5 py-1.5 text-sm text-white transition hover:bg-white/20"
+              className="flex items-center gap-1 rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-700 transition hover:bg-gray-50"
               title="Cerrar sesión"
             >
               <svg

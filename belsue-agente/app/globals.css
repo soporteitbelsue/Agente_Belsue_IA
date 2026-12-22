@@ -3,11 +3,12 @@
 @tailwind utilities;
 
 /* ============================================================
-   Tema "Petróleo" (diciembre 2026): fondo verde agua muy claro,
-   tarjetas blancas, azul petróleo como color principal y un ámbar
-   cálido de chispa. Las variables conservan el nombre "belsue" y
-   "ember" para no tocar las clases de cada componente: belsue = el
-   color principal (petróleo), ember = el acento (ámbar). Todos los
+   Tema "Blanco corporativo" (diciembre 2026): todo blanco, con
+   líneas grises finas para separar. El color se reserva para lo
+   importante: granate Belsué (botones principales, enviar, tus
+   mensajes, logo, pestaña activa) y dorado como detalle (filo de la
+   cabecera, subrayado de la pestaña activa, aro de los logos).
+   "belsue" = granate; "ember" = dorado. Todos los
    colores de Tailwind (gray, belsue, ember y los de estado) leen de
    aquí en canales RGB, para que funcionen también con opacidad
    (bg-belsue/10, etc.). Cambiar el tema = cambiar estos valores.
@@ -16,7 +17,7 @@
   color-scheme: light;
 
   /* Fondo general y superficies */
-  --bg: 238 243 242; /* #eef3f2 */
+  --bg: 255 255 255; /* blanco */
   --surface: 255 255 255; /* tarjetas (bg-white) */
   --surface-raised: 255 255 255;
   --field: 255 255 255; /* campos de texto */
@@ -33,20 +34,20 @@
   --gray-800: 31 41 55;
   --gray-900: 17 24 39;
 
-  /* Color principal: azul petróleo. El "bright" se usa en filos y
-     focos; el "text", un punto más oscuro, para texto pequeño. */
-  --belsue: 14 107 102; /* #0e6b66 */
-  --belsue-700: 10 82 78; /* hover: #0a524e */
-  --belsue-bright: 18 128 121; /* #128079: filos y focos */
-  --belsue-text: 11 87 83; /* #0b5753: texto en petróleo */
-  --belsue-50: 226 240 237; /* #e2f0ed */
-  --belsue-100: 196 226 220;
-  /* Petróleo profundo: barra lateral del chat y cabecera. */
-  --deep: 12 46 44; /* #0c2e2c */
+  /* Granate Belsué, el corporativo. */
+  --belsue: 138 12 60; /* #8a0c3c */
+  --belsue-700: 109 10 48; /* hover: un punto más oscuro */
+  --belsue-bright: 160 20 72; /* filos y focos */
+  --belsue-text: 138 12 60; /* texto en granate */
+  --belsue-50: 251 236 241;
+  --belsue-100: 244 205 218;
+  /* Granate muy oscuro, para sombras teñidas. */
+  --deep: 74 9 33; /* #4a0921 */
 
-  /* Ámbar de acento (solo de chispa) */
-  --ember: 242 181 68; /* #f2b544 */
-  --ember-500: 224 160 40;
+  /* Dorado: solo como detalle (filos, subrayados, aros). No se usa
+     para texto: sobre blanco no tiene contraste suficiente. */
+  --ember: 184 145 58; /* #b8913a */
+  --ember-500: 160 124 40;
 
   /* Estados (los de Tailwind) */
   --red-50: 254 242 242;
@@ -80,22 +81,22 @@
      como clases ios-*. El granate queda como acento: burbuja del
      usuario, enviar, avatar del asistente e iconos de cabecera.
      ---------------------------------------------------------- */
-  --ios-accent: #0e6b66;
-  --ios-accent-hover: #0a524e;
-  --ios-bg: #eef3f2;
+  --ios-accent: #8a0c3c;
+  --ios-accent-hover: #74092f;
+  --ios-bg: #ffffff;
   --ios-surface: #ffffff;
-  --ios-surface-hover: #e6efed; /* superficie blanca al pasar el ratón */
-  --ios-label: #10292a;
-  --ios-secondary: #4f6a69;
-  --ios-body: #34504f;
-  --ios-fill: rgba(16, 63, 60, 0.07);
-  --ios-fill-active: rgba(16, 63, 60, 0.1);
-  --ios-fill-hover: rgba(16, 63, 60, 0.13);
-  --ios-separator: rgba(16, 41, 42, 0.09);
-  --ios-border: rgba(16, 41, 42, 0.12);
+  --ios-surface-hover: #f6f5f4; /* superficie blanca al pasar el ratón */
+  --ios-label: #1c1b1d;
+  --ios-secondary: #625f66;
+  --ios-body: #3a383c;
+  --ios-fill: rgba(60, 55, 65, 0.06);
+  --ios-fill-active: rgba(138, 12, 60, 0.07); /* conversación abierta: un velo granate */
+  --ios-fill-hover: rgba(60, 55, 65, 0.1);
+  --ios-separator: rgba(60, 55, 65, 0.1);
+  --ios-border: rgba(60, 55, 65, 0.14);
   /* Barras translúcidas: cabecera y caja de entrada sobre el fondo, y la
      barra lateral sobre blanco. */
-  --ios-bar: rgba(238, 243, 242, 0.82);
+  --ios-bar: rgba(255, 255, 255, 0.88);
   --ios-sidebar: rgba(255, 255, 255, 0.72);
   --ios-blur: 24px;
   /* Plus Jakarta Sans, alojada en nuestro servidor (next/font, ver
@@ -106,10 +107,12 @@
   --ios-radius-bubble: 20px;
   --ios-radius-card: 16px;
   --ios-radius-field: 12px;
-  --ios-shadow: 0 1px 2px rgba(16, 41, 42, 0.06);
+  /* Sobre blanco, las tarjetas se separan con un filo gris (hecho con
+     sombra para no alterar medidas), no con un fondo distinto. */
+  --ios-shadow: 0 0 0 1px rgba(60, 55, 65, 0.1), 0 1px 2px rgba(0, 0, 0, 0.04);
   /* Píldora de entrada: sombra suave y, al escribir, un anillo de acento. */
-  --ios-shadow-raised: 0 1px 2px rgba(16, 41, 42, 0.06), 0 12px 32px -18px rgba(16, 41, 42, 0.3);
-  --ios-focus-ring: 0 1px 2px rgba(16, 41, 42, 0.06), 0 12px 32px -18px rgba(16, 41, 42, 0.3), 0 0 0 3px rgba(14, 107, 102, 0.2);
+  --ios-shadow-raised: 0 0 0 1px rgba(60, 55, 65, 0.08), 0 10px 28px -16px rgba(0, 0, 0, 0.22);
+  --ios-focus-ring: 0 0 0 1px rgba(138, 12, 60, 0.35), 0 10px 28px -16px rgba(0, 0, 0, 0.22), 0 0 0 4px rgba(138, 12, 60, 0.12);
 }
 
 html,
@@ -234,25 +237,26 @@ select:focus-visible {
     0 14px 36px -18px rgb(15 23 42 / 0.25);
 }
 
-/* Cabecera: petróleo profundo plano (el mismo de la barra lateral del
-   chat), con un filo ámbar muy fino abajo. */
+/* Cabecera: blanca, con un filo dorado fino abajo que se desvanece
+   hacia la derecha. */
 .header-glow {
   position: relative;
-  background: rgb(var(--deep));
+  background: #ffffff;
+  border-bottom: 1px solid rgb(var(--gray-200));
 }
 .header-glow::after {
   content: "";
   position: absolute;
-  inset: auto 0 0 0;
+  inset: auto 0 -1px 0;
   height: 2px;
-  background: linear-gradient(90deg, rgb(var(--ember)), rgb(var(--ember) / 0) 40%);
+  background: linear-gradient(90deg, rgb(var(--ember)), rgb(var(--ember) / 0) 45%);
 }
 
-/* Aro luminoso para logos y avatares, como un radar. */
+/* Aro dorado para logos y avatares. */
 .glow-ring {
   box-shadow:
-    0 0 0 2px rgb(var(--belsue-bright) / 0.55),
-    0 4px 14px -2px rgb(var(--belsue) / 0.35);
+    0 0 0 2px rgb(var(--ember)),
+    0 4px 12px -4px rgb(var(--deep) / 0.25);
 }
 
 /* Texto con degradado granate, para titulares. */
@@ -283,26 +287,9 @@ select:focus-visible {
   backdrop-filter: blur(var(--ios-blur));
 }
 
-/* Barra lateral del chat: petróleo profundo, opaca. Redefine aquí dentro
-   los colores del chat (texto claro, rellenos translúcidos, acento ámbar),
-   así el componente es el mismo y solo cambia su paleta. */
+/* Barra lateral del chat: blanca y opaca, separada por su filo. */
 .ios-sidebar {
-  background: rgb(var(--deep));
-  color-scheme: dark;
-  --ios-label: #ffffff;
-  --ios-body: #ddebe8;
-  --ios-secondary: #a9c7c2;
-  --ios-surface: rgba(255, 255, 255, 0.07);
-  --ios-surface-hover: rgba(255, 255, 255, 0.13);
-  --ios-fill: rgba(255, 255, 255, 0.08);
-  --ios-fill-active: rgba(255, 255, 255, 0.12);
-  --ios-fill-hover: rgba(255, 255, 255, 0.15);
-  --ios-separator: rgba(255, 255, 255, 0.08);
-  --ios-border: rgba(255, 255, 255, 0.12);
-  --ios-accent: #f2b544;
-  --ios-accent-hover: #f6c76a;
-  --ios-shadow: none;
-  color: var(--ios-label);
+  background: #ffffff;
 }
 
 /* Campo sin caja propia (la pone su contenedor): anula el fondo y el halo
