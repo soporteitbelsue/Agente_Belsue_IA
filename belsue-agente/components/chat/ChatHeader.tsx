@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
 import PortalLogo from "@/components/PortalLogo";
 import { SCOPE_LIST, scopeConfig, type AgentScope } from "@/lib/scopes";
+import { APPS_ICON, APPS_PATH } from "@/lib/apps";
 
 /** Icono de trazo (Heroicons, 24px, contorno) con el grosor del chat. */
 function Icon({ d, className = "h-5 w-5" }: { d: string; className?: string }) {
@@ -199,6 +200,19 @@ export default function ChatHeader({
             {config.title}
           </p>
         </div>
+
+        {/* Apps de El Formador (conversor de documentos…): a la vista, junto
+            al selector de portales. Son herramientas aparte del chat. */}
+        {scope === "seguros" && (
+          <Link
+            href={APPS_PATH}
+            aria-label="Apps"
+            title="Apps"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ios-fill text-ios-accent transition-colors duration-150 hover:bg-ios-fill-hover"
+          >
+            <Icon d={APPS_ICON} />
+          </Link>
+        )}
 
         {/* Cambiar de portal: siempre a la vista, no escondido en el menú.
             Despliega los portales para saltar directamente, sin pasar por la

@@ -19,6 +19,7 @@
     "bcryptjs": "^3.0.3",
     "chart.js": "^4.5.1",
     "date-fns": "^4.4.0",
+    "exceljs": "^4.4.0",
     "fflate": "^0.8.3",
     "imapflow": "^2.2.7",
     "jspdf": "^4.2.1",

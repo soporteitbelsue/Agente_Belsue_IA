@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import PortalLogo from "@/components/PortalLogo";
+import { APPS_ICON, APPS_PATH } from "@/lib/apps";
 import {
   DEFAULT_SCOPE,
   SCOPE_LIST,
@@ -143,6 +144,25 @@ function HeaderInner() {
 
             {/* Acciones, pegadas al borde derecho. */}
             <div className="col-start-3 flex items-center gap-3 justify-self-end">
+            {/* Apps de El Formador, junto al botón de portales. */}
+            {portal?.id === "seguros" && !locked && (
+              <Link
+                href={APPS_PATH}
+                title="Apps"
+                aria-current={pathname.startsWith(APPS_PATH) ? "page" : undefined}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium transition ${
+                  pathname.startsWith(APPS_PATH)
+                    ? "bg-white text-belsue shadow-sm"
+                    : "bg-white/15 text-white hover:bg-white/25"
+                }`}
+              >
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" aria-hidden>
+                  <path strokeLinecap="round" strokeLinejoin="round" d={APPS_ICON} />
+                </svg>
+                <span className="hidden sm:inline">Apps</span>
+              </Link>
+            )}
+
             {/* Volver al selector de portales. */}
             {pathname !== "/" && !locked && (
               <Link

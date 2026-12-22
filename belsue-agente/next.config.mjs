@@ -9,6 +9,7 @@ const nextConfig = {
       "mammoth",
       "imapflow",
       "mailparser",
+      "exceljs",
     ],
   },
 };
