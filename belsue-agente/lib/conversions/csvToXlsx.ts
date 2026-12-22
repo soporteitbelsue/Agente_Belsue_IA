@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { ConversionError, MB, type Conversion } from "./types";
+import { ConversionError, MB, SINGLE_FILE, type Conversion } from "./types";
 
 /** Límites de una hoja de Excel. */
 const EXCEL_MAX_ROWS = 1_048_576;
@@ -180,6 +180,8 @@ export const csvToXlsx: Conversion = {
   extensions: [".csv", ".txt"],
   accept: ".csv,.txt,text/csv,text/plain",
   maxBytes: 25 * MB,
+  maxTotalBytes: 25 * MB,
+  ...SINGLE_FILE,
   hint: "Hasta 25 MB. El separador (; o ,) y la codificación se detectan solos. Las celdas se guardan como texto para no perder ceros a la izquierda.",
 
   validate(head) {
@@ -197,8 +199,8 @@ export const csvToXlsx: Conversion = {
     return null;
   },
 
-  async convert({ inputPath, workDir, baseName }) {
-    const text = decodeCsv(await readFile(inputPath));
+  async convert({ inputPaths: [inputPath], workDir, baseName }) {
+    const text = decodeCsv(await readFile(inputPath!));
     const delimiter = detectDelimiter(text);
     const rows = parseCsv(text, delimiter);
 

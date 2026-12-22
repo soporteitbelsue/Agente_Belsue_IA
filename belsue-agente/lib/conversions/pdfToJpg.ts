@@ -1,7 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { ensureSumPrecise } from "@/lib/pdfPolyfill";
-import { ConversionError, MB, type Conversion } from "./types";
+import { ConversionError, MB, NOT_A_PDF, SINGLE_FILE, looksLikePdf, type Conversion } from "./types";
 
 /** Páginas como máximo: cada una se pinta en memoria y el servidor es modesto. */
 const MAX_PAGES = 100;
@@ -26,23 +26,20 @@ export const pdfToJpg: Conversion = {
   extensions: [".pdf"],
   accept: ".pdf,application/pdf",
   maxBytes: 25 * MB,
+  maxTotalBytes: 25 * MB,
+  ...SINGLE_FILE,
   hint: `Hasta 25 MB y ${MAX_PAGES} páginas. Si tiene varias páginas, se descargan todas juntas en un .zip.`,
 
   validate(head) {
-    // La cabecera %PDF- puede ir precedida de algo de basura (lo permite la
-    // norma), pero siempre dentro del primer kilobyte.
-    if (!head.subarray(0, 1024).includes("%PDF-")) {
-      return "El archivo no es un PDF válido. Comprueba que no sea otro tipo de archivo con la extensión cambiada.";
-    }
-    return null;
+    return looksLikePdf(head) ? null : NOT_A_PDF;
   },
 
-  async convert({ inputPath, workDir, baseName }) {
+  async convert({ inputPaths: [inputPath], workDir, baseName }) {
     ensureSumPrecise();
     const { getDocumentProxy, renderPageAsImage } = await import("unpdf");
     const canvas = await import("@napi-rs/canvas");
 
-    const data = new Uint8Array(await readFile(inputPath));
+    const data = new Uint8Array(await readFile(inputPath!));
 
     let pdf: Awaited<ReturnType<typeof getDocumentProxy>>;
     try {

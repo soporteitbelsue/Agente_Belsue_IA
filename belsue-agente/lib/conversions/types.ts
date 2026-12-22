@@ -6,6 +6,22 @@
  * conversión puede llamar a servicios externos ni al agente de IA.
  */
 
+/** Una opción que el usuario elige antes de convertir (p. ej. qué páginas). */
+export interface ConversionOption {
+  /** Nombre del campo; llega al servidor como `opcion:<name>`. */
+  name: string;
+  label: string;
+  type: "select" | "text";
+  /** Para `select`: valores posibles, en orden. */
+  choices?: { value: string; label: string }[];
+  default?: string;
+  placeholder?: string;
+  /** Aclaración bajo el campo. */
+  help?: string;
+  /** Solo se muestra (y se envía) cuando otra opción tiene este valor. */
+  showWhen?: { name: string; value: string };
+}
+
 /** Datos de una conversión que la pantalla necesita para pintarse. */
 export interface ConversionSummary {
   /** Identificador estable; va en la URL de la API. */
@@ -18,19 +34,29 @@ export interface ConversionSummary {
   extensions: string[];
   /** Valor para el atributo `accept` del selector de archivos. */
   accept: string;
-  /** Tamaño máximo del archivo de entrada, en bytes. */
+  /** Tamaño máximo de CADA archivo, en bytes. */
   maxBytes: number;
+  /** Cuántos archivos admite: 1/1 para las de un solo archivo. */
+  files: { min: number; max: number };
+  /** Tamaño máximo de todos los archivos juntos (solo si admite varios). */
+  maxTotalBytes: number;
+  /** Opciones que se eligen antes de convertir. */
+  options: ConversionOption[];
   /** Aclaración que se muestra bajo el selector (límites, formato de salida). */
   hint: string;
 }
 
 export interface ConversionInput {
-  /** Ruta del archivo subido, ya escrito en la carpeta temporal. */
-  inputPath: string;
+  /** Rutas de los archivos subidos, en el orden que eligió el usuario. */
+  inputPaths: string[];
+  /** Nombre original de cada archivo (solo para mensajes de error). */
+  originalNames: string[];
   /** Carpeta temporal de esta conversión: se borra entera al terminar. */
   workDir: string;
-  /** Nombre del original sin extensión, ya saneado (para nombrar la salida). */
+  /** Nombre del primer original sin extensión, ya saneado (para la salida). */
   baseName: string;
+  /** Opciones elegidas, ya comprobadas contra `options`. */
+  options: Record<string, string>;
 }
 
 export interface ConversionOutput {
@@ -45,7 +71,7 @@ export interface Conversion extends ConversionSummary {
   /**
    * Comprueba que el contenido es del tipo esperado mirando sus primeros
    * bytes (no basta con la extensión). Devuelve el mensaje de error para el
-   * usuario, o null si es válido.
+   * usuario, o null si es válido. Se llama con cada archivo.
    */
   validate(head: Buffer): string | null;
   convert(input: ConversionInput): Promise<ConversionOutput>;
@@ -67,3 +93,17 @@ export class ConversionError extends Error {
 }
 
 export const MB = 1024 * 1024;
+
+/** Valores por defecto para las conversiones de un solo archivo y sin opciones. */
+export const SINGLE_FILE = {
+  files: { min: 1, max: 1 },
+  options: [] as ConversionOption[],
+};
+
+/** ¿Empieza como un PDF? La cabecera puede ir tras algo de basura, en el primer KB. */
+export function looksLikePdf(head: Buffer): boolean {
+  return head.subarray(0, 1024).includes("%PDF-");
+}
+
+export const NOT_A_PDF =
+  "El archivo no es un PDF válido. Comprueba que no sea otro tipo de archivo con la extensión cambiada.";

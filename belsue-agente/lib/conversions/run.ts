@@ -65,14 +65,20 @@ export interface ConversionResult {
   mimeType: string;
 }
 
+export interface UploadedFile {
+  data: Buffer;
+  name: string;
+}
+
 /**
- * Convierte `input` con `conversion`. Lanza ConversionError con un mensaje
- * para el usuario si el servidor está ocupado o la conversión lo rechaza.
+ * Convierte `inputs` (en ese orden) con `conversion`. Lanza ConversionError
+ * con un mensaje para el usuario si el servidor está ocupado o la conversión
+ * lo rechaza.
  */
 export async function runConversion(
   conversion: Conversion,
-  input: Buffer,
-  originalName: string,
+  inputs: UploadedFile[],
+  options: Record<string, string> = {},
 ): Promise<ConversionResult> {
   if (running >= MAX_CONCURRENT) {
     throw new ConversionError(
@@ -87,16 +93,23 @@ export async function runConversion(
     void sweepStale();
     workDir = await mkdtemp(path.join(os.tmpdir(), PREFIX));
 
-    // El archivo se guarda con un nombre fijo, nunca con el que trae: así el
-    // nombre del usuario no interviene en ninguna ruta del servidor.
-    const ext = conversion.extensions[0] ?? "";
-    const inputPath = path.join(workDir, `entrada${ext}`);
-    await writeFile(inputPath, input);
+    // Cada archivo se guarda con un nombre fijo y numerado, nunca con el que
+    // trae: así el nombre del usuario no interviene en ninguna ruta del
+    // servidor. El número conserva el orden que eligió.
+    const inputPaths: string[] = [];
+    for (const [n, input] of inputs.entries()) {
+      const ext = path.extname(input.name).toLowerCase().replace(/[^.a-z0-9]/g, "");
+      const inputPath = path.join(workDir, `entrada-${n + 1}${ext}`);
+      await writeFile(inputPath, input.data);
+      inputPaths.push(inputPath);
+    }
 
     const output = await conversion.convert({
-      inputPath,
+      inputPaths,
+      originalNames: inputs.map((i) => i.name),
       workDir,
-      baseName: safeBaseName(originalName),
+      baseName: safeBaseName(inputs[0]?.name ?? ""),
+      options,
     });
 
     // Comprobación de seguridad: el resultado tiene que estar en la carpeta.

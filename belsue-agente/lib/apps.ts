@@ -24,7 +24,7 @@ export const APPS: readonly AppInfo[] = [
     id: "transformar-documentos",
     title: "Transformar documentos",
     description:
-      "Convierte PDF a imágenes JPG o CSV a Excel sin subir nada a webs externas. Todo se procesa en nuestro servidor y no se guarda.",
+      "PDF a JPG, fotos a PDF, unir y dividir PDF, CSV a Excel. Sin subir nada a webs externas: todo se procesa en nuestro servidor y no se guarda.",
     href: `${APPS_PATH}/transformar-documentos`,
     icon: "M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5",
   },
