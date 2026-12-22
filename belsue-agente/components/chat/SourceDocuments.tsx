@@ -76,7 +76,7 @@ function documentsFor(sources: Source[], answer: string): Doc[] {
 /** Qué hay abierto en el visor. */
 type Viewing =
   | { doc: Doc; url: string; video: boolean }
-  | { doc: Doc; text: string };
+  | { doc: Doc; text: string[]; notice?: string };
 
 export default function SourceDocuments({
   sources,
@@ -92,9 +92,22 @@ export default function SourceDocuments({
   const docs = documentsFor(sources, answer);
   if (docs.length === 0) return null;
 
-  /** Lo que el agente leyó de ese documento, si no hay archivo que enseñar. */
-  const showText = (doc: Doc) =>
-    setViewing({ doc, text: doc.fragments.join("\n\n· · ·\n\n") });
+  /**
+   * Lo que el agente leyó de ese documento, si no hay archivo que enseñar.
+   * Las notas no tienen archivo y no necesitan aviso; si es un documento cuyo
+   * original no se puede abrir, se dice, para que no parezca que el PDF ha
+   * salido roto.
+   */
+  const showText = (doc: Doc, reason?: string) =>
+    setViewing({
+      doc,
+      text: doc.fragments,
+      notice: doc.id
+        ? `No se ha podido abrir el archivo original${
+            reason ? ` (${reason.replace(/\.$/, "")})` : ""
+          }. Estos son los fragmentos del documento que leyó el agente para responder.`
+        : undefined,
+    });
 
   /**
    * Abre el documento: los PDF, imágenes y vídeos en el visor; los Word o
@@ -122,7 +135,7 @@ export default function SourceDocuments({
         window.open(dlData.url as string, "_blank");
         return;
       }
-      showText(doc);
+      showText(doc, (data.error ?? dlData.error) as string | undefined);
     } catch {
       setError("No se pudo abrir el documento.");
     } finally {
@@ -177,7 +190,7 @@ export default function SourceDocuments({
           }
           {...("url" in viewing
             ? { url: viewing.url, video: viewing.video }
-            : { text: viewing.text })}
+            : { text: viewing.text, notice: viewing.notice })}
           onClose={() => setViewing(null)}
         />
       )}
