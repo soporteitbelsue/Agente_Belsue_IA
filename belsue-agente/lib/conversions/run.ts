@@ -79,6 +79,7 @@ export async function runConversion(
   conversion: Conversion,
   inputs: UploadedFile[],
   options: Record<string, string> = {},
+  password = "",
 ): Promise<ConversionResult> {
   if (running >= MAX_CONCURRENT) {
     throw new ConversionError(
@@ -110,6 +111,7 @@ export async function runConversion(
       workDir,
       baseName: safeBaseName(inputs[0]?.name ?? ""),
       options,
+      password,
     });
 
     // Comprobación de seguridad: el resultado tiene que estar en la carpeta.

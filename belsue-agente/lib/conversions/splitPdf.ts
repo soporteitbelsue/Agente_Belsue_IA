@@ -85,9 +85,9 @@ export const splitPdf: Conversion = {
     return looksLikePdf(head) ? null : NOT_A_PDF;
   },
 
-  async convert({ inputPaths: [inputPath], originalNames, workDir, baseName, options }) {
+  async convert({ inputPaths: [inputPath], originalNames, workDir, baseName, options, password }) {
     const { PDFDocument } = await import("pdf-lib");
-    const source = await loadPdf(inputPath!, originalNames[0] ?? "el PDF");
+    const source = await loadPdf(inputPath!, originalNames[0] ?? "el PDF", password);
     const total = source.getPageCount();
 
     if (options.modo === "separar") {

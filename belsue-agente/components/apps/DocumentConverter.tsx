@@ -116,7 +116,13 @@ export default function DocumentConverter({
   );
   const [estado, setEstado] = useState<Estado>({ tipo: "inicial" });
   const [arrastrando, setArrastrando] = useState(false);
+  // Contraseña del PDF: se pide siempre en "Quitar contraseña" y, en las
+  // demás, solo cuando el servidor dice que el archivo la necesita.
+  const [contrasena, setContrasena] = useState("");
+  const [pideContrasena, setPideContrasena] = useState(false);
+  const [verContrasena, setVerContrasena] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const contrasenaRef = useRef<HTMLInputElement>(null);
   const siguienteId = useRef(1);
 
   const conversion = conversions.find((c) => c.id === conversionId) ?? conversions[0];
@@ -125,6 +131,14 @@ export default function DocumentConverter({
   const ocupado = estado.tipo === "convirtiendo";
   const varios = conversion.files.max > 1;
   const aviso = archivos.length > 0 ? problema(conversion, archivos, values) : null;
+  const mostrarContrasena = !!conversion.asksPassword || pideContrasena;
+
+  /** Olvida la contraseña: al cambiar de archivos o de conversión deja de valer. */
+  function olvidarContrasena() {
+    setContrasena("");
+    setPideContrasena(false);
+    setVerContrasena(false);
+  }
 
   function anadir(lista: FileList | File[] | null | undefined) {
     if (!lista || ocupado) return;
@@ -133,6 +147,7 @@ export default function DocumentConverter({
     // Con una conversión de un solo archivo, el nuevo sustituye al anterior.
     setArchivos((prev) => (varios ? [...prev, ...nuevos] : nuevos.slice(0, 1)));
     setEstado({ tipo: "inicial" });
+    if (!varios) olvidarContrasena();
     if (inputRef.current) inputRef.current.value = "";
   }
 
@@ -149,6 +164,7 @@ export default function DocumentConverter({
   function quitar(id: number) {
     setArchivos((prev) => prev.filter((a) => a.id !== id));
     setEstado({ tipo: "inicial" });
+    olvidarContrasena();
   }
 
   function cambiarConversion(id: string) {
@@ -157,6 +173,7 @@ export default function DocumentConverter({
     if (!nueva) return;
     setConversionId(id);
     setValues(valoresIniciales(nueva));
+    olvidarContrasena();
     // Se conservan los archivos que valen para la nueva conversión.
     setArchivos((prev) =>
       prev
@@ -177,6 +194,7 @@ export default function DocumentConverter({
       for (const o of conversion!.options) {
         if (visible(o, values)) form.append(`opcion:${o.name}`, values[o.name] ?? "");
       }
+      if (mostrarContrasena && contrasena) form.append("contrasena", contrasena);
       const res = await fetch(`/api/apps/convertir/${conversion!.id}`, {
         method: "POST",
         body: form,
@@ -185,8 +203,13 @@ export default function DocumentConverter({
       if (!res.ok) {
         let mensaje = "No se ha podido convertir. Inténtalo de nuevo.";
         try {
-          const body = (await res.json()) as { error?: string };
+          const body = (await res.json()) as { error?: string; code?: string };
           if (body.error) mensaje = body.error;
+          if (body.code === "contrasena") {
+            setPideContrasena(true);
+            // Tras pintarse el campo, el cursor va a él.
+            setTimeout(() => contrasenaRef.current?.focus(), 0);
+          }
         } catch {
           if (res.status === 413) mensaje = "Los archivos son demasiado grandes.";
         }
@@ -221,7 +244,7 @@ export default function DocumentConverter({
   }
 
   const opcionesVisibles = conversion.options.filter((o) => visible(o, values));
-  const pasoOpciones = opcionesVisibles.length > 0;
+  const pasoOpciones = opcionesVisibles.length > 0 || mostrarContrasena;
 
   return (
     <div className="space-y-6">
@@ -368,7 +391,9 @@ export default function DocumentConverter({
       {/* 3. Opciones de la conversión */}
       {pasoOpciones && (
         <div className="space-y-3">
-          <p className="text-sm font-semibold text-gray-700">3. Opciones</p>
+          <p className="text-sm font-semibold text-gray-700">
+            3. {opcionesVisibles.length > 0 ? "Opciones" : "Contraseña"}
+          </p>
           {opcionesVisibles.map((o) => (
             <label key={o.name} className="block">
               <span className="mb-1 block text-sm font-medium text-gray-700">{o.label}</span>
@@ -398,6 +423,46 @@ export default function DocumentConverter({
               {o.help && <span className="mt-1 block text-xs text-gray-500">{o.help}</span>}
             </label>
           ))}
+          {mostrarContrasena && (
+            <div>
+              <label htmlFor="contrasena-pdf" className="mb-1 block text-sm font-medium text-gray-700">
+                Contraseña del PDF
+              </label>
+              <div className="flex gap-2 sm:max-w-md">
+                <input
+                  id="contrasena-pdf"
+                  ref={contrasenaRef}
+                  type={verContrasena ? "text" : "password"}
+                  value={contrasena}
+                  disabled={ocupado}
+                  autoComplete="off"
+                  spellCheck={false}
+                  onChange={(e) => setContrasena(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void convertir();
+                    }
+                  }}
+                  className="h-11 min-w-0 flex-1 rounded-lg border border-gray-300 px-3 text-base focus:border-belsue focus:outline-none sm:text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => setVerContrasena((v) => !v)}
+                  aria-pressed={verContrasena}
+                  className="h-11 shrink-0 rounded-lg border border-gray-300 px-3 text-sm text-gray-600 transition hover:bg-gray-50"
+                >
+                  {verContrasena ? "Ocultar" : "Mostrar"}
+                </button>
+              </div>
+              <span className="mt-1 block text-xs text-gray-500">
+                {conversion.asksPassword
+                  ? "Déjala en blanco si el PDF se abre sin contraseña pero no deja imprimir o copiar. "
+                  : ""}
+                Solo se usa para abrir el PDF: no se guarda.
+              </span>
+            </div>
+          )}
         </div>
       )}
 

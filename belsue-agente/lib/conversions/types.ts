@@ -44,6 +44,11 @@ export interface ConversionSummary {
   options: ConversionOption[];
   /** Aclaración que se muestra bajo el selector (límites, formato de salida). */
   hint: string;
+  /**
+   * Pide siempre la contraseña del PDF (Quitar contraseña). Las demás
+   * conversiones de PDF la piden solo si el archivo la necesita.
+   */
+  asksPassword?: boolean;
 }
 
 export interface ConversionInput {
@@ -57,6 +62,8 @@ export interface ConversionInput {
   baseName: string;
   /** Opciones elegidas, ya comprobadas contra `options`. */
   options: Record<string, string>;
+  /** Contraseña de los PDF, si el usuario la ha escrito ("" si no). No se guarda ni se registra. */
+  password: string;
 }
 
 export interface ConversionOutput {
@@ -86,6 +93,8 @@ export class ConversionError extends Error {
   constructor(
     message: string,
     readonly status = 422,
+    /** "contrasena": la pantalla debe pedir (o volver a pedir) la contraseña. */
+    readonly code?: "contrasena",
   ) {
     super(message);
     this.name = "ConversionError";

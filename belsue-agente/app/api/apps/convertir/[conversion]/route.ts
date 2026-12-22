@@ -21,9 +21,12 @@ import { ConversionError } from "@/lib/conversions/types";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function error(message: string, status: number) {
-  return NextResponse.json({ error: message }, { status });
+function error(message: string, status: number, code?: string) {
+  return NextResponse.json(code ? { error: message, code } : { error: message }, { status });
 }
+
+/** Las contraseñas de PDF no pasan de 127 bytes; se deja margen para acentos. */
+const MAX_PASSWORD = 256;
 
 function formatMb(bytes: number): string {
   return `${Math.round(bytes / (1024 * 1024))} MB`;
@@ -127,9 +130,13 @@ export async function POST(
     return typeof v === "string" ? v : null;
   });
 
+  // La contraseña va tal cual (los espacios cuentan) y nunca se registra.
+  const rawPassword = form.get("contrasena");
+  const password = typeof rawPassword === "string" ? rawPassword.slice(0, MAX_PASSWORD) : "";
+
   const started = Date.now();
   try {
-    const result = await runConversion(conversion, inputs, options);
+    const result = await runConversion(conversion, inputs, options, password);
     console.info(
       `[apps] ${conversion.id}: ${inputs.length} archivo(s), ${total} B → ${result.data.length} B en ${Date.now() - started} ms`,
     );
@@ -146,7 +153,7 @@ export async function POST(
   } catch (err) {
     if (err instanceof ConversionError) {
       console.info(`[apps] ${conversion.id}: rechazada (${err.status})`);
-      return error(err.message, err.status);
+      return error(err.message, err.status, err.code);
     }
     // Solo el tipo de error, sin datos del archivo.
     console.error(

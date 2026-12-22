@@ -1,6 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { ensureSumPrecise } from "@/lib/pdfPolyfill";
+import { descifrarPdf } from "./qpdf";
 import { ConversionError, MB, NOT_A_PDF, SINGLE_FILE, looksLikePdf, type Conversion } from "./types";
 
 /** Páginas como máximo: cada una se pinta en memoria y el servidor es modesto. */
@@ -34,25 +35,29 @@ export const pdfToJpg: Conversion = {
     return looksLikePdf(head) ? null : NOT_A_PDF;
   },
 
-  async convert({ inputPaths: [inputPath], workDir, baseName }) {
+  async convert({ inputPaths: [inputPath], originalNames, workDir, baseName, password }) {
     ensureSumPrecise();
     const { getDocumentProxy, renderPageAsImage } = await import("unpdf");
     const canvas = await import("@napi-rs/canvas");
 
-    const data = new Uint8Array(await readFile(inputPath!));
-
-    let pdf: Awaited<ReturnType<typeof getDocumentProxy>>;
-    try {
-      pdf = await getDocumentProxy(data);
-    } catch (err) {
-      if ((err as { name?: string })?.name === "PasswordException") {
+    const open = async (data: Uint8Array) => {
+      try {
+        return await getDocumentProxy(data);
+      } catch (err) {
+        if ((err as { name?: string })?.name === "PasswordException") return null;
         throw new ConversionError(
-          "El PDF está protegido con contraseña. Quítale la contraseña y vuelve a intentarlo.",
+          "No se ha podido abrir el PDF. Puede estar dañado o incompleto.",
         );
       }
-      throw new ConversionError(
-        "No se ha podido abrir el PDF. Puede estar dañado o incompleto.",
-      );
+    };
+
+    // pdf.js abre solo los PDF con restricciones; si pide contraseña, se
+    // descifra antes con qpdf (lee el archivo de nuevo: pdf.js se queda los bytes).
+    let pdf = await open(new Uint8Array(await readFile(inputPath!)));
+    if (!pdf) {
+      const plain = await descifrarPdf(await readFile(inputPath!), password, originalNames[0] ?? "el PDF");
+      pdf = await open(plain);
+      if (!pdf) throw new ConversionError("No se ha podido abrir el PDF. Puede estar dañado o incompleto.");
     }
 
     try {

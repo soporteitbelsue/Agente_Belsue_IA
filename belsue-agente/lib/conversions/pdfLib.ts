@@ -1,26 +1,42 @@
 import { readFile } from "node:fs/promises";
 import type { PDFDocument } from "pdf-lib";
+import { descifrarPdf } from "./qpdf";
 import { ConversionError } from "./types";
+
+function isEncryptedError(err: unknown): boolean {
+  const name = (err as { constructor?: { name?: string } })?.constructor?.name;
+  const message = err instanceof Error ? err.message : "";
+  return name === "EncryptedPDFError" || /encrypt/i.test(message);
+}
 
 /**
  * Abre un PDF con pdf-lib y traduce sus errores a mensajes para el usuario.
  *
- * Un PDF cifrado (con contraseña de apertura o solo de permisos) se rechaza:
- * pdf-lib no sabe descifrar, y copiar sus páginas daría un documento ilegible.
+ * pdf-lib no sabe descifrar: si el PDF está cifrado se descifra antes con
+ * qpdf. Los que solo tienen restricciones se abren sin más; los que piden
+ * contraseña usan la que haya escrito el usuario o hacen que la pantalla la
+ * pida.
  */
-export async function loadPdf(path: string, displayName: string): Promise<PDFDocument> {
+export async function loadPdf(
+  path: string,
+  displayName: string,
+  password = "",
+): Promise<PDFDocument> {
   const { PDFDocument } = await import("pdf-lib");
   const bytes = await readFile(path);
   try {
     return await PDFDocument.load(bytes, { updateMetadata: false });
   } catch (err) {
-    const name = (err as { name?: string; constructor?: { name?: string } })?.constructor?.name;
-    const message = err instanceof Error ? err.message : "";
-    if (name === "EncryptedPDFError" || /encrypt/i.test(message)) {
+    if (!isEncryptedError(err)) {
       throw new ConversionError(
-        `«${displayName}» está protegido con contraseña o tiene restricciones. Quítaselas y vuelve a intentarlo.`,
+        `No se ha podido abrir «${displayName}». Puede estar dañado o incompleto.`,
       );
     }
+  }
+  const plain = await descifrarPdf(bytes, password, displayName);
+  try {
+    return await PDFDocument.load(plain, { updateMetadata: false });
+  } catch {
     throw new ConversionError(
       `No se ha podido abrir «${displayName}». Puede estar dañado o incompleto.`,
     );

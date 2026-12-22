@@ -11,6 +11,7 @@ import { csvToXlsx } from "./csvToXlsx";
 import { imagesToPdf } from "./imagesToPdf";
 import { mergePdf } from "./mergePdf";
 import { pdfToJpg } from "./pdfToJpg";
+import { quitarContrasena } from "./quitarContrasena";
 import { splitPdf } from "./splitPdf";
 import type { Conversion, ConversionOption, ConversionSummary } from "./types";
 
@@ -20,6 +21,7 @@ export const CONVERSIONS: readonly Conversion[] = [
   imagesToPdf,
   mergePdf,
   splitPdf,
+  quitarContrasena,
   csvToXlsx,
 ];
 
@@ -30,7 +32,7 @@ export function getConversion(id: string): Conversion | undefined {
 /** Lo que necesita la pantalla, sin las funciones (no viajan al navegador). */
 export function conversionSummaries(): ConversionSummary[] {
   return CONVERSIONS.map(
-    ({ id, title, description, extensions, accept, maxBytes, maxTotalBytes, files, options, hint }) => ({
+    ({ id, title, description, extensions, accept, maxBytes, maxTotalBytes, files, options, hint, asksPassword }) => ({
       id,
       title,
       description,
@@ -41,6 +43,7 @@ export function conversionSummaries(): ConversionSummary[] {
       files,
       options,
       hint,
+      asksPassword: asksPassword ?? false,
     }),
   );
 }

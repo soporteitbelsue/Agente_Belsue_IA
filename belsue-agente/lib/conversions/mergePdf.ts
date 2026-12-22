@@ -23,12 +23,12 @@ export const mergePdf: Conversion = {
     return looksLikePdf(head) ? null : NOT_A_PDF;
   },
 
-  async convert({ inputPaths, originalNames, workDir, baseName }) {
+  async convert({ inputPaths, originalNames, workDir, baseName, password }) {
     const { PDFDocument } = await import("pdf-lib");
     const merged = await PDFDocument.create();
 
     for (const [n, inputPath] of inputPaths.entries()) {
-      const source = await loadPdf(inputPath, originalNames[n] ?? `PDF ${n + 1}`);
+      const source = await loadPdf(inputPath, originalNames[n] ?? `PDF ${n + 1}`, password);
       if (merged.getPageCount() + source.getPageCount() > MAX_PAGES) {
         throw new ConversionError(
           `El PDF unido pasaría de ${MAX_PAGES} páginas. Únelos en varias tandas.`,
