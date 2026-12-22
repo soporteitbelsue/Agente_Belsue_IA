@@ -93,9 +93,8 @@ function HeaderInner() {
           href={portal?.path ?? "/"}
           className="flex min-w-0 items-center gap-2.5 justify-self-start"
         >
-          <PortalLogo
-            scope={portal?.id ?? (inAdmin ? "admin" : DEFAULT_SCOPE)}
-          />
+          {/* El robot en los dos portales; Administración, su propio logo. */}
+          <PortalLogo scope={!portal && inAdmin ? "admin" : DEFAULT_SCOPE} />
           <span className="min-w-0">
             <span className="block truncate text-lg font-semibold leading-tight tracking-tight">
               {portal?.title ?? (inAdmin ? "Administración" : "Asistente Belsué")}
