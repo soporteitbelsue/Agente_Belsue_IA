@@ -155,3 +155,52 @@ export async function descifrarPdf(
     `No se ha podido abrir «${displayName}». Puede estar dañado o incompleto.`,
   );
 }
+
+/**
+ * Cifra un PDF (ya sin cifrar) con AES-256. `userPassword` es la que pide al
+ * abrirlo. Con `restringir`, además no deja imprimir, copiar ni modificar: la
+ * contraseña de propietario es otra, aleatoria, que no se guarda en ningún
+ * sitio (si fuera la misma, al abrirlo con ella se podría hacer de todo).
+ */
+export async function cifrarPdf(
+  input: Uint8Array,
+  userPassword: string,
+  restringir: boolean,
+): Promise<Uint8Array> {
+  const { randomBytes } = await import("node:crypto");
+  const ownerPassword = restringir ? randomBytes(24).toString("base64url") : userPassword;
+  const args = [
+    "--encrypt",
+    `--user-password=${userPassword}`,
+    `--owner-password=${ownerPassword}`,
+    "--bits=256",
+    ...(restringir ? ["--print=none", "--extract=n", "--modify=none"] : []),
+    "--",
+    "/entrada.pdf",
+    "/salida.pdf",
+  ];
+  const { code, output } = await runQpdf(args, input);
+  if ((code === 0 || code === 3) && output && output.length > 0) return output;
+  throw new Error(`qpdf no ha podido cifrar el PDF (código ${code})`);
+}
+
+/**
+ * Compresión sin pérdida: agrupa los objetos en flujos comprimidos y vuelve a
+ * comprimir todo lo que ya iba comprimido al nivel máximo. No toca la calidad.
+ */
+export async function optimizarPdf(input: Uint8Array): Promise<Uint8Array> {
+  const { code, output } = await runQpdf(
+    [
+      "--object-streams=generate",
+      "--compress-streams=y",
+      "--recompress-flate",
+      "--compression-level=9",
+      "--remove-unreferenced-resources=yes",
+      "/entrada.pdf",
+      "/salida.pdf",
+    ],
+    input,
+  );
+  if ((code === 0 || code === 3) && output && output.length > 0) return output;
+  throw new Error(`qpdf no ha podido optimizar el PDF (código ${code})`);
+}

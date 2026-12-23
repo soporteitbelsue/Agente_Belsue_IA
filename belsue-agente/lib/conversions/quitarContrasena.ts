@@ -10,6 +10,7 @@ import { ConversionError, MB, NOT_A_PDF, SINGLE_FILE, looksLikePdf, type Convers
  */
 export const quitarContrasena: Conversion = {
   id: "quitar-contrasena",
+  group: "seguridad",
   title: "Quitar contraseña",
   description: "Guarda una copia del PDF que se abre sin contraseña. Necesitas saberla.",
   extensions: [".pdf"],

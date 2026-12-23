@@ -22,6 +22,7 @@ const JPEG_QUALITY = 85;
  */
 export const pdfToJpg: Conversion = {
   id: "pdf-a-jpg",
+  group: "convertir",
   title: "PDF → JPG",
   description: "Convierte cada página del PDF en una imagen JPG.",
   extensions: [".pdf"],

@@ -7,22 +7,39 @@
  *
  * Solo servidor: las conversiones importan librerías de Node.
  */
+import { comprimirPdf } from "./comprimirPdf";
 import { csvToXlsx } from "./csvToXlsx";
+import { excelToCsv } from "./excelToCsv";
+import { excelToPdf } from "./excelToPdf";
 import { imagesToPdf } from "./imagesToPdf";
 import { mergePdf } from "./mergePdf";
+import { ocrConversion } from "./ocrPdf";
+import { organizarPdf } from "./organizarPdf";
+import { pdfToExcel } from "./pdfToExcel";
 import { pdfToJpg } from "./pdfToJpg";
+import { protegerPdf } from "./protegerPdf";
 import { quitarContrasena } from "./quitarContrasena";
 import { splitPdf } from "./splitPdf";
 import type { Conversion, ConversionOption, ConversionSummary } from "./types";
 
-/** En el orden en que salen en pantalla. */
+/** En el orden en que salen en pantalla (agrupadas por `group`). */
 export const CONVERSIONS: readonly Conversion[] = [
+  // Cambiar de formato
   pdfToJpg,
   imagesToPdf,
+  pdfToExcel,
+  excelToPdf,
+  csvToXlsx,
+  excelToCsv,
+  // Organizar y reducir PDF
   mergePdf,
   splitPdf,
+  organizarPdf,
+  comprimirPdf,
+  // Contraseñas y texto
   quitarContrasena,
-  csvToXlsx,
+  protegerPdf,
+  ocrConversion,
 ];
 
 export function getConversion(id: string): Conversion | undefined {
@@ -32,8 +49,11 @@ export function getConversion(id: string): Conversion | undefined {
 /** Lo que necesita la pantalla, sin las funciones (no viajan al navegador). */
 export function conversionSummaries(): ConversionSummary[] {
   return CONVERSIONS.map(
-    ({ id, title, description, extensions, accept, maxBytes, maxTotalBytes, files, options, hint }) => ({
+    ({ id, group, title, description, extensions, accept, maxBytes, maxTotalBytes, files, options, hint, newPassword, slow }) => ({
       id,
+      group,
+      newPassword: newPassword ?? false,
+      slow: slow ?? false,
       title,
       description,
       extensions,
@@ -68,7 +88,8 @@ export function readOptions(
       const valid = option.choices?.some((c) => c.value === given);
       values[option.name] = valid ? given : (option.default ?? option.choices?.[0]?.value ?? "");
     } else {
-      values[option.name] = (given || option.default || "").slice(0, 200);
+      // La lista de páginas de un PDF largo ("12,3@90,4,…") es más larga que un texto normal.
+      values[option.name] = (given || option.default || "").slice(0, option.type === "paginas" ? 4000 : 200);
     }
   }
   for (const option of conversion.options) {

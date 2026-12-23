@@ -130,13 +130,19 @@ export async function POST(
     return typeof v === "string" ? v : null;
   });
 
-  // La contraseña va tal cual (los espacios cuentan) y nunca se registra.
+  // Las contraseñas van tal cual (los espacios cuentan) y nunca se registran.
   const rawPassword = form.get("contrasena");
   const password = typeof rawPassword === "string" ? rawPassword.slice(0, MAX_PASSWORD) : "";
+  const rawNew = form.get("contrasenaNueva");
+  const newPassword =
+    conversion.newPassword && typeof rawNew === "string" ? rawNew.slice(0, MAX_PASSWORD) : "";
+  if (conversion.newPassword && !newPassword) {
+    return error("Escribe la contraseña nueva para el PDF.", 400);
+  }
 
   const started = Date.now();
   try {
-    const result = await runConversion(conversion, inputs, options, password);
+    const result = await runConversion(conversion, inputs, options, password, newPassword);
     console.info(
       `[apps] ${conversion.id}: ${inputs.length} archivo(s), ${total} B → ${result.data.length} B en ${Date.now() - started} ms`,
     );

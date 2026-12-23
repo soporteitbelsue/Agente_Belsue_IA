@@ -9,6 +9,7 @@ const MAX_PAGES = 1000;
 /** Unir PDF: junta varios PDF en uno, en el orden elegido. */
 export const mergePdf: Conversion = {
   id: "unir-pdf",
+  group: "organizar",
   title: "Unir PDF",
   description: "Junta varios PDF en uno solo, en el orden que elijas.",
   extensions: [".pdf"],

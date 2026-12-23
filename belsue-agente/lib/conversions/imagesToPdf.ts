@@ -60,6 +60,7 @@ export function jpegOrientation(b: Buffer): number {
  */
 export const imagesToPdf: Conversion = {
   id: "imagenes-a-pdf",
+  group: "convertir",
   title: "JPG/PNG → PDF",
   description: "Junta fotos o escaneos en un solo PDF, una imagen por página.",
   extensions: [".jpg", ".jpeg", ".png"],

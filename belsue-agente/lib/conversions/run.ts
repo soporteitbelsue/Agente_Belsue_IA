@@ -59,6 +59,25 @@ async function sweepStale(): Promise<void> {
   );
 }
 
+/**
+ * Ejecuta `fn` ocupando uno de los huecos de trabajo del servidor; si están
+ * todos ocupados, lanza un ConversionError para que el usuario reintente.
+ */
+export async function withSlot<T>(fn: () => Promise<T>): Promise<T> {
+  if (running >= MAX_CONCURRENT) {
+    throw new ConversionError(
+      "El servidor está ocupado con otras conversiones. Inténtalo de nuevo en unos segundos.",
+      503,
+    );
+  }
+  running++;
+  try {
+    return await fn();
+  } finally {
+    running--;
+  }
+}
+
 export interface ConversionResult {
   data: Buffer;
   fileName: string;
@@ -80,15 +99,18 @@ export async function runConversion(
   inputs: UploadedFile[],
   options: Record<string, string> = {},
   password = "",
+  newPassword = "",
 ): Promise<ConversionResult> {
-  if (running >= MAX_CONCURRENT) {
-    throw new ConversionError(
-      "El servidor está ocupado con otras conversiones. Inténtalo de nuevo en unos segundos.",
-      503,
-    );
-  }
-  running++;
+  return withSlot(() => runInTempDir(conversion, inputs, options, password, newPassword));
+}
 
+async function runInTempDir(
+  conversion: Conversion,
+  inputs: UploadedFile[],
+  options: Record<string, string>,
+  password: string,
+  newPassword: string,
+): Promise<ConversionResult> {
   let workDir: string | null = null;
   try {
     void sweepStale();
@@ -112,6 +134,7 @@ export async function runConversion(
       baseName: safeBaseName(inputs[0]?.name ?? ""),
       options,
       password,
+      newPassword,
     });
 
     // Comprobación de seguridad: el resultado tiene que estar en la carpeta.
@@ -126,7 +149,6 @@ export async function runConversion(
       mimeType: output.mimeType,
     };
   } finally {
-    running--;
     if (workDir) {
       await rm(workDir, { recursive: true, force: true }).catch((err) => {
         console.error("[apps] No se pudo borrar la carpeta temporal:", err);

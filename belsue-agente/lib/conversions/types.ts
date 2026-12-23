@@ -11,7 +11,11 @@ export interface ConversionOption {
   /** Nombre del campo; llega al servidor como `opcion:<name>`. */
   name: string;
   label: string;
-  type: "select" | "text";
+  /**
+   * "paginas": la pantalla enseña las miniaturas del PDF para ordenar, girar
+   * y quitar páginas; el valor es la lista resultante ("3,1,2r,5").
+   */
+  type: "select" | "text" | "paginas";
   /** Para `select`: valores posibles, en orden. */
   choices?: { value: string; label: string }[];
   default?: string;
@@ -23,9 +27,13 @@ export interface ConversionOption {
 }
 
 /** Datos de una conversión que la pantalla necesita para pintarse. */
+export type ConversionGroup = "convertir" | "organizar" | "seguridad";
+
 export interface ConversionSummary {
   /** Identificador estable; va en la URL de la API. */
   id: string;
+  /** Apartado en el que sale en pantalla. */
+  group: ConversionGroup;
   /** Nombre corto, p. ej. "PDF → JPG". */
   title: string;
   /** Qué hace, en una frase. */
@@ -44,6 +52,10 @@ export interface ConversionSummary {
   options: ConversionOption[];
   /** Aclaración que se muestra bajo el selector (límites, formato de salida). */
   hint: string;
+  /** Pide una contraseña NUEVA (dos veces) antes de convertir: proteger PDF. */
+  newPassword?: boolean;
+  /** Puede tardar (OCR): la pantalla lo avisa mientras espera. */
+  slow?: boolean;
 }
 
 export interface ConversionInput {
@@ -59,6 +71,8 @@ export interface ConversionInput {
   options: Record<string, string>;
   /** Contraseña de los PDF, si el usuario la ha escrito ("" si no). No se guarda ni se registra. */
   password: string;
+  /** Contraseña nueva para proteger el PDF ("" si no aplica). Tampoco se guarda ni se registra. */
+  newPassword: string;
 }
 
 export interface ConversionOutput {
@@ -111,3 +125,20 @@ export function looksLikePdf(head: Buffer): boolean {
 
 export const NOT_A_PDF =
   "El archivo no es un PDF válido. Comprueba que no sea otro tipo de archivo con la extensión cambiada.";
+
+export const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+/** ¿Es un .xlsx? (un zip: empieza por PK). Los .xls antiguos no lo son. */
+export function validateXlsx(head: Buffer): string | null {
+  if (head.length >= 8 && head.readUInt32BE(0) === 0xd0cf11e0) {
+    return "Es un Excel antiguo (.xls). Ábrelo en Excel y guárdalo como .xlsx para poder convertirlo.";
+  }
+  if (head.length >= 2 && head[0] === 0x50 && head[1] === 0x4b) return null;
+  return "El archivo no es un Excel (.xlsx) válido. Comprueba que no sea otro tipo de archivo con la extensión cambiada.";
+}
+
+/** exceljs es CommonJS: según quién lo cargue llega con o sin `default`. */
+export async function loadExcelJs(): Promise<typeof import("exceljs")> {
+  const mod = (await import("exceljs")) as typeof import("exceljs") & { default?: typeof import("exceljs") };
+  return mod.default ?? mod;
+}

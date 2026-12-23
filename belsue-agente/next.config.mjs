@@ -10,6 +10,8 @@ const nextConfig = {
       "imapflow",
       "mailparser",
       "exceljs",
+      // OCR: arranca su propio hilo y carga su WebAssembly desde node_modules.
+      "tesseract.js",
     ],
   },
 };

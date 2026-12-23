@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
-import type { ConversionOption, ConversionSummary } from "@/lib/conversions/types";
+import type { ConversionGroup, ConversionOption, ConversionSummary } from "@/lib/conversions/types";
 import Icon from "@/components/ui/Icon";
+import PageOrganizer, { ordenDe, type Pagina } from "./PageOrganizer";
 
 type Estado =
   | { tipo: "inicial" }
   | { tipo: "convirtiendo" }
-  | { tipo: "hecho"; nombre: string }
+  | { tipo: "hecho"; nombre: string; tamano: number; antes: number }
   | { tipo: "error"; mensaje: string };
 
 /** Archivo elegido, con un id estable para reordenar la lista. */
@@ -15,6 +16,22 @@ interface Elegido {
   id: number;
   file: File;
 }
+
+/** Miniaturas para «Ordenar o quitar páginas». */
+type Miniaturas =
+  | { tipo: "nada" }
+  | { tipo: "cargando" }
+  | { tipo: "listas"; paginas: Pagina[] }
+  | { tipo: "error"; mensaje: string };
+
+const GRUPOS: { id: ConversionGroup; titulo: string }[] = [
+  { id: "convertir", titulo: "Cambiar de formato" },
+  { id: "organizar", titulo: "Organizar y reducir PDF" },
+  { id: "seguridad", titulo: "Contraseñas y texto" },
+];
+
+/** Igual que en el servidor (protegerPdf.ts). */
+const MIN_CONTRASENA_NUEVA = 4;
 
 function formatSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -55,6 +72,7 @@ function problema(
   c: ConversionSummary,
   archivos: Elegido[],
   values: Record<string, string>,
+  miniaturas: Miniaturas,
 ): string | null {
   const varios = c.files.max > 1;
   for (const { file } of archivos) {
@@ -84,6 +102,9 @@ function problema(
     if (o.type === "text" && visible(o, values) && !values[o.name]?.trim()) {
       return `Rellena «${o.label}».`;
     }
+    if (o.type === "paginas" && miniaturas.tipo === "listas" && miniaturas.paginas.every((p) => p.quitada)) {
+      return "Has quitado todas las páginas: deja al menos una.";
+    }
   }
   return null;
 }
@@ -91,6 +112,29 @@ function problema(
 const BOTON_FILA =
   "flex h-11 w-11 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 hover:text-gray-800 disabled:cursor-not-allowed disabled:opacity-30";
 
+const CAMPO =
+  "h-11 min-w-0 flex-1 rounded-lg border px-3 text-base focus:border-belsue focus:outline-none sm:text-sm";
+
+function Spinner() {
+  return (
+    <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" className="opacity-25" />
+      <path d="M22 12a10 10 0 00-10-10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Ventana modal (dialog nativo). El margen va con ! porque los space-y de los contenedores anularían el centrado. */
+function useDialog(abierta: boolean) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (abierta && !d.open) d.showModal();
+    if (!abierta && d.open) d.close();
+  }, [abierta]);
+  return ref;
+}
 
 /**
  * Conversor de archivos. Sube los archivos a nuestra API, que los convierte
@@ -109,46 +153,114 @@ export default function DocumentConverter({
   );
   const [estado, setEstado] = useState<Estado>({ tipo: "inicial" });
   const [arrastrando, setArrastrando] = useState(false);
+  const [miniaturas, setMiniaturas] = useState<Miniaturas>({ tipo: "nada" });
+
   // Contraseña del PDF: solo se pide, en una ventana, cuando el servidor dice
-  // que el archivo la necesita. `ventana` lleva el mensaje del servidor.
+  // que el archivo la necesita. `ventana` lleva el mensaje del servidor y qué
+  // hay que repetir al escribirla (convertir o preparar las miniaturas).
   const [contrasena, setContrasena] = useState("");
   const [verContrasena, setVerContrasena] = useState(false);
-  const [ventana, setVentana] = useState<{ mensaje: string; fallida: boolean } | null>(null);
+  const [ventana, setVentana] = useState<{ mensaje: string; fallida: boolean; para: "convertir" | "miniaturas" } | null>(null);
+
+  // Contraseña NUEVA (Proteger PDF): se pide dos veces antes de convertir.
+  const [nueva, setNueva] = useState({ abierta: false, una: "", otra: "", ver: false, intento: false });
+
   const inputRef = useRef<HTMLInputElement>(null);
   const contrasenaRef = useRef<HTMLInputElement>(null);
-  const dialogRef = useRef<HTMLDialogElement>(null);
-
-  const ventanaAbierta = ventana !== null;
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (ventanaAbierta && !dialog.open) dialog.showModal();
-    if (!ventanaAbierta && dialog.open) dialog.close();
-  }, [ventanaAbierta]);
+  const nuevaRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useDialog(ventana !== null);
+  const nuevaDialogRef = useDialog(nueva.abierta);
+  const siguienteId = useRef(1);
 
   // Con cada aviso (también "no es correcta"), el cursor vuelve al campo.
   useEffect(() => {
     if (ventana) contrasenaRef.current?.select();
   }, [ventana]);
-  const siguienteId = useRef(1);
+  useEffect(() => {
+    if (nueva.abierta) nuevaRef.current?.focus();
+  }, [nueva.abierta]);
 
   const conversion = conversions.find((c) => c.id === conversionId) ?? conversions[0];
+  const conPaginas = !!conversion?.options.some((o) => o.type === "paginas");
+  const primerArchivo = archivos[0];
+
+  // «Ordenar o quitar páginas»: al elegir el PDF se piden sus miniaturas.
+  const pideMiniaturas = conPaginas && primerArchivo ? primerArchivo.id : null;
+  useEffect(() => {
+    if (pideMiniaturas === null) {
+      setMiniaturas({ tipo: "nada" });
+      return;
+    }
+    void cargarMiniaturas(contrasena);
+    // Solo al cambiar de archivo o de conversión; la contraseña la reintenta la ventana.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pideMiniaturas]);
+
   if (!conversion) return null;
 
   const ocupado = estado.tipo === "convirtiendo";
   const varios = conversion.files.max > 1;
-  const aviso = archivos.length > 0 ? problema(conversion, archivos, values) : null;
+  const aviso = archivos.length > 0 ? problema(conversion, archivos, values, miniaturas) : null;
+  const esperandoMiniaturas = conPaginas && miniaturas.tipo !== "listas";
 
-  /** Olvida la contraseña: al cambiar de archivos o de conversión deja de valer. */
+  async function cargarMiniaturas(password: string) {
+    const file = archivos[0]?.file;
+    if (!file) return;
+    setMiniaturas({ tipo: "cargando" });
+    try {
+      const form = new FormData();
+      form.append("archivo", file);
+      if (password) form.append("contrasena", password);
+      const res = await fetch("/api/apps/convertir/miniaturas", { method: "POST", body: form });
+      const body = (await res.json().catch(() => ({}))) as { paginas?: string[]; error?: string; code?: string };
+      if (!res.ok || !body.paginas) {
+        const mensaje = body.error ?? "No se han podido preparar las páginas. Inténtalo de nuevo.";
+        if (body.code === "contrasena") {
+          setVentana({ mensaje, fallida: !!password, para: "miniaturas" });
+          setMiniaturas({ tipo: "nada" });
+          return;
+        }
+        setMiniaturas({ tipo: "error", mensaje });
+        return;
+      }
+      setVentana(null);
+      setMiniaturas({
+        tipo: "listas",
+        paginas: body.paginas.map((src, i) => ({ n: i + 1, rot: 0, quitada: false, src })),
+      });
+    } catch {
+      setMiniaturas({ tipo: "error", mensaje: "No hay conexión con el servidor. Comprueba la red e inténtalo de nuevo." });
+    }
+  }
+
+  /** Olvida las contraseñas: al cambiar de archivos o de conversión dejan de valer. */
   function olvidarContrasena() {
     setContrasena("");
     setVerContrasena(false);
     setVentana(null);
+    setNueva({ abierta: false, una: "", otra: "", ver: false, intento: false });
   }
 
   function enviarContrasena(e: FormEvent) {
     e.preventDefault();
-    if (contrasena) void convertir(contrasena);
+    if (!contrasena) return;
+    if (ventana?.para === "miniaturas") void cargarMiniaturas(contrasena);
+    else void convertir(contrasena);
+  }
+
+  const problemaNueva =
+    nueva.una.length < MIN_CONTRASENA_NUEVA
+      ? `Tiene que tener al menos ${MIN_CONTRASENA_NUEVA} caracteres.`
+      : nueva.una !== nueva.otra
+        ? "Las dos contraseñas no coinciden."
+        : null;
+
+  function enviarNueva(e: FormEvent) {
+    e.preventDefault();
+    setNueva((n) => ({ ...n, intento: true }));
+    if (problemaNueva) return;
+    setNueva((n) => ({ ...n, abierta: false }));
+    void convertir(contrasena, nueva.una);
   }
 
   function anadir(lista: FileList | File[] | null | undefined) {
@@ -180,32 +292,45 @@ export default function DocumentConverter({
 
   function cambiarConversion(id: string) {
     if (ocupado) return;
-    const nueva = conversions.find((c) => c.id === id);
-    if (!nueva) return;
+    const nuevaConv = conversions.find((c) => c.id === id);
+    if (!nuevaConv) return;
     setConversionId(id);
-    setValues(valoresIniciales(nueva));
+    setValues(valoresIniciales(nuevaConv));
     olvidarContrasena();
     // Se conservan los archivos que valen para la nueva conversión.
     setArchivos((prev) =>
       prev
-        .filter(({ file }) => nueva.extensions.some((ext) => file.name.toLowerCase().endsWith(ext)))
-        .slice(0, nueva.files.max),
+        .filter(({ file }) => nuevaConv.extensions.some((ext) => file.name.toLowerCase().endsWith(ext)))
+        .slice(0, nuevaConv.files.max)
+        // Id nuevo: así se vuelven a pedir las miniaturas si hacen falta.
+        .map((a) => ({ ...a, id: siguienteId.current++ })),
     );
     setEstado({ tipo: "inicial" });
     if (inputRef.current) inputRef.current.value = "";
   }
 
-  async function convertir(password = contrasena) {
-    if (archivos.length === 0 || ocupado || aviso) return;
+  function pulsarConvertir() {
+    if (conversion!.newPassword) {
+      setNueva((n) => ({ ...n, abierta: true, intento: false }));
+      return;
+    }
+    void convertir();
+  }
+
+  async function convertir(password = contrasena, contrasenaNueva = nueva.una) {
+    if (archivos.length === 0 || ocupado || aviso || esperandoMiniaturas) return;
 
     setEstado({ tipo: "convirtiendo" });
     try {
       const form = new FormData();
       for (const { file } of archivos) form.append("archivo", file);
       for (const o of conversion!.options) {
-        if (visible(o, values)) form.append(`opcion:${o.name}`, values[o.name] ?? "");
+        if (!visible(o, values)) continue;
+        const valor = o.type === "paginas" && miniaturas.tipo === "listas" ? ordenDe(miniaturas.paginas) : (values[o.name] ?? "");
+        form.append(`opcion:${o.name}`, valor);
       }
       if (password) form.append("contrasena", password);
+      if (conversion!.newPassword) form.append("contrasenaNueva", contrasenaNueva);
       const res = await fetch(`/api/apps/convertir/${conversion!.id}`, {
         method: "POST",
         body: form,
@@ -218,7 +343,7 @@ export default function DocumentConverter({
           if (body.error) mensaje = body.error;
           if (body.code === "contrasena") {
             // El aviso va en la ventana de la contraseña, no bajo el botón.
-            setVentana({ mensaje, fallida: !!password });
+            setVentana({ mensaje, fallida: !!password, para: "convertir" });
             setEstado({ tipo: "inicial" });
             return;
           }
@@ -242,7 +367,12 @@ export default function DocumentConverter({
       // Se libera en cuanto el navegador ha empezado la descarga.
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
       setVentana(null);
-      setEstado({ tipo: "hecho", nombre });
+      setEstado({
+        tipo: "hecho",
+        nombre,
+        tamano: blob.size,
+        antes: archivos.reduce((s, x) => s + x.file.size, 0),
+      });
     } catch {
       setVentana(null);
       setEstado({
@@ -258,46 +388,54 @@ export default function DocumentConverter({
     anadir(e.dataTransfer.files);
   }
 
-  const opcionesVisibles = conversion.options.filter((o) => visible(o, values));
-  const pasoOpciones = opcionesVisibles.length > 0;
+  const opcionesVisibles = conversion.options.filter((o) => visible(o, values) && o.type !== "paginas");
+  const pasoOpciones = opcionesVisibles.length > 0 || (conPaginas && !!primerArchivo);
+  const comprimir = conversion.id === "comprimir-pdf";
 
   return (
     <>
       <div className="space-y-6">
-        {/* 1. Tipo de conversión */}
-        <fieldset>
-          <legend className="mb-2 text-sm font-semibold text-gray-700">
-            1. ¿Qué quieres hacer?
-          </legend>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {conversions.map((c) => {
-              const activa = c.id === conversion.id;
-              return (
-                <label
-                  key={c.id}
-                  className={`flex cursor-pointer gap-3 rounded-lg border p-4 transition ${
-                    activa
-                      ? "border-belsue bg-belsue/5 ring-1 ring-belsue"
-                      : "border-gray-200 bg-white hover:border-belsue/40"
-                  } ${ocupado ? "cursor-not-allowed opacity-60" : ""}`}
-                >
-                  <input
-                    type="radio"
-                    name="conversion"
-                    value={c.id}
-                    checked={activa}
-                    disabled={ocupado}
-                    onChange={() => cambiarConversion(c.id)}
-                    className="mt-1 accent-[rgb(var(--belsue))]"
-                  />
-                  <span>
-                    <span className="block font-semibold text-gray-800">{c.title}</span>
-                    <span className="block text-sm text-gray-500">{c.description}</span>
-                  </span>
-                </label>
-              );
-            })}
-          </div>
+        {/* 1. Tipo de conversión, por apartados */}
+        <fieldset className="space-y-4">
+          <legend className="mb-2 text-sm font-semibold text-gray-700">1. ¿Qué quieres hacer?</legend>
+          {GRUPOS.map((g) => {
+            const del = conversions.filter((c) => c.group === g.id);
+            if (del.length === 0) return null;
+            return (
+              <div key={g.id}>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">{g.titulo}</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {del.map((c) => {
+                    const activa = c.id === conversion.id;
+                    return (
+                      <label
+                        key={c.id}
+                        className={`flex cursor-pointer gap-3 rounded-lg border px-3.5 py-3 transition ${
+                          activa
+                            ? "border-belsue bg-belsue/5 ring-1 ring-belsue"
+                            : "border-gray-200 bg-white hover:border-belsue/40"
+                        } ${ocupado ? "cursor-not-allowed opacity-60" : ""}`}
+                      >
+                        <input
+                          type="radio"
+                          name="conversion"
+                          value={c.id}
+                          checked={activa}
+                          disabled={ocupado}
+                          onChange={() => cambiarConversion(c.id)}
+                          className="mt-1 accent-[rgb(var(--belsue))]"
+                        />
+                        <span>
+                          <span className="block font-semibold text-gray-800">{c.title}</span>
+                          <span className="block text-sm leading-snug text-gray-500">{c.description}</span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
         </fieldset>
 
         {/* 2. Archivos */}
@@ -323,7 +461,7 @@ export default function DocumentConverter({
             tabIndex={0}
             aria-label={varios ? "Añadir archivos" : "Elegir archivo"}
             className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 text-center transition ${
-              varios && archivos.length > 0 ? "py-5" : "py-10"
+              (varios && archivos.length > 0) || (!varios && primerArchivo) ? "py-5" : "py-10"
             } ${
               arrastrando
                 ? "border-belsue bg-belsue/5"
@@ -331,10 +469,10 @@ export default function DocumentConverter({
             } ${ocupado ? "cursor-wait opacity-60" : ""}`}
           >
             <Icon name="upload-simple" className="h-8 w-8 text-belsue" />
-            {!varios && archivos[0] ? (
+            {!varios && primerArchivo ? (
               <p className="text-sm text-gray-700">
-                <span className="font-semibold [overflow-wrap:anywhere]">{archivos[0].file.name}</span>{" "}
-                <span className="text-gray-400">({formatSize(archivos[0].file.size)})</span>
+                <span className="font-semibold [overflow-wrap:anywhere]">{primerArchivo.file.name}</span>{" "}
+                <span className="text-gray-400">({formatSize(primerArchivo.file.size)})</span>
                 <span className="mt-1 block text-xs text-gray-500">Pulsa para cambiar de archivo</span>
               </p>
             ) : (
@@ -366,34 +504,13 @@ export default function DocumentConverter({
                     <span className="block truncate" title={a.file.name}>{a.file.name}</span>
                     <span className="block text-xs text-gray-400">{formatSize(a.file.size)}</span>
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => mover(i, -1)}
-                    disabled={i === 0 || ocupado}
-                    aria-label={`Subir ${a.file.name}`}
-                    title="Subir"
-                    className={BOTON_FILA}
-                  >
+                  <button type="button" onClick={() => mover(i, -1)} disabled={i === 0 || ocupado} aria-label={`Subir ${a.file.name}`} title="Subir" className={BOTON_FILA}>
                     <Icon name="caret-up" />
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => mover(i, 1)}
-                    disabled={i === archivos.length - 1 || ocupado}
-                    aria-label={`Bajar ${a.file.name}`}
-                    title="Bajar"
-                    className={BOTON_FILA}
-                  >
+                  <button type="button" onClick={() => mover(i, 1)} disabled={i === archivos.length - 1 || ocupado} aria-label={`Bajar ${a.file.name}`} title="Bajar" className={BOTON_FILA}>
                     <Icon name="caret-down" />
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => quitar(a.id)}
-                    disabled={ocupado}
-                    aria-label={`Quitar ${a.file.name}`}
-                    title="Quitar"
-                    className={`${BOTON_FILA} hover:!text-red-700`}
-                  >
+                  <button type="button" onClick={() => quitar(a.id)} disabled={ocupado} aria-label={`Quitar ${a.file.name}`} title="Quitar" className={`${BOTON_FILA} hover:!text-red-700`}>
                     <Icon name="x" />
                   </button>
                 </li>
@@ -405,9 +522,34 @@ export default function DocumentConverter({
         {/* 3. Opciones de la conversión */}
         {pasoOpciones && (
           <div className="space-y-3">
-            <p className="text-sm font-semibold text-gray-700">
-              3. Opciones
-            </p>
+            <p className="text-sm font-semibold text-gray-700">3. {conPaginas ? "Ordena las páginas" : "Opciones"}</p>
+
+            {conPaginas && primerArchivo && (
+              <div>
+                {miniaturas.tipo === "cargando" && (
+                  <p className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-6 text-sm text-gray-600">
+                    <Spinner /> Preparando las páginas…
+                  </p>
+                )}
+                {miniaturas.tipo === "error" && (
+                  <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{miniaturas.mensaje}</p>
+                )}
+                {miniaturas.tipo === "nada" && (
+                  <p className="text-sm text-gray-500">Escribe la contraseña del PDF para ver sus páginas.</p>
+                )}
+                {miniaturas.tipo === "listas" && (
+                  <PageOrganizer
+                    paginas={miniaturas.paginas}
+                    disabled={ocupado}
+                    onChange={(paginas) => setMiniaturas({ tipo: "listas", paginas })}
+                  />
+                )}
+                {conversion.options.find((o) => o.type === "paginas")?.help && miniaturas.tipo === "listas" && (
+                  <p className="mt-2 text-xs text-gray-500">{conversion.options.find((o) => o.type === "paginas")?.help}</p>
+                )}
+              </div>
+            )}
+
             {opcionesVisibles.map((o) => (
               <label key={o.name} className="block">
                 <span className="mb-1 block text-sm font-medium text-gray-700">{o.label}</span>
@@ -416,7 +558,7 @@ export default function DocumentConverter({
                     value={values[o.name] ?? ""}
                     disabled={ocupado}
                     onChange={(e) => setValues((v) => ({ ...v, [o.name]: e.target.value }))}
-                    className="h-11 w-full rounded-lg border border-gray-300 px-3 text-base focus:border-belsue focus:outline-none sm:max-w-md sm:text-sm"
+                    className="h-11 w-full rounded-lg border border-gray-300 px-3 text-base focus:border-belsue focus:outline-none sm:max-w-xl sm:text-sm"
                   >
                     {o.choices?.map((ch) => (
                       <option key={ch.value} value={ch.value}>
@@ -444,21 +586,21 @@ export default function DocumentConverter({
         <div className="space-y-3">
           <button
             type="button"
-            onClick={() => void convertir()}
-            disabled={archivos.length === 0 || ocupado || !!aviso}
+            onClick={pulsarConvertir}
+            disabled={archivos.length === 0 || ocupado || !!aviso || esperandoMiniaturas}
             className="inline-flex items-center gap-2 rounded-lg bg-belsue px-5 py-2.5 text-sm font-medium text-white transition hover:bg-belsue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {ocupado && (
-              <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden>
-                <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" className="opacity-25" />
-                <path d="M22 12a10 10 0 00-10-10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-              </svg>
-            )}
-            {ocupado ? "Convirtiendo…" : "Convertir y descargar"}
+            {ocupado && <Spinner />}
+            {ocupado ? (conversion.slow ? "Leyendo…" : "Convirtiendo…") : "Convertir y descargar"}
           </button>
 
           <div aria-live="polite">
-            {aviso && estado.tipo !== "convirtiendo" && (
+            {ocupado && conversion.slow && (
+              <p className="text-sm text-gray-500">
+                Puede tardar un poco: unos segundos por página. No cierres esta pestaña.
+              </p>
+            )}
+            {aviso && !ocupado && (
               <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
                 {aviso}
               </p>
@@ -470,22 +612,30 @@ export default function DocumentConverter({
             )}
             {estado.tipo === "hecho" && (
               <p className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
-                Listo. Se ha descargado <span className="font-semibold">{estado.nombre}</span>. Los
-                archivos ya se han borrado del servidor.
+                Listo. Se ha descargado <span className="font-semibold">{estado.nombre}</span>
+                {comprimir && estado.antes > 0 ? (
+                  <>
+                    : pasa de {formatSize(estado.antes)} a{" "}
+                    <span className="font-semibold">{formatSize(estado.tamano)}</span> (
+                    {Math.round((1 - estado.tamano / estado.antes) * 100)} % menos).
+                  </>
+                ) : (
+                  <> ({formatSize(estado.tamano)}).</>
+                )}{" "}
+                Los archivos ya se han borrado del servidor.
               </p>
             )}
           </div>
         </div>
       </div>
 
-      {/* Ventana de la contraseña: solo aparece si el PDF la pide. El margen
-          va con ! porque los space-y de los contenedores anularían el centrado. */}
+      {/* Ventana de la contraseña del PDF: solo aparece si el PDF la pide. */}
       <dialog
         ref={dialogRef}
         aria-labelledby="titulo-contrasena"
         onCancel={(e) => {
           e.preventDefault();
-          if (!ocupado) olvidarContrasena();
+          if (!ocupado) setVentana(null);
         }}
         className="!m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-gray-200 bg-white p-0 shadow-xl backdrop:bg-gray-900/40"
       >
@@ -521,9 +671,7 @@ export default function DocumentConverter({
                 autoComplete="off"
                 spellCheck={false}
                 onChange={(e) => setContrasena(e.target.value)}
-                className={`h-11 min-w-0 flex-1 rounded-lg border px-3 text-base focus:border-belsue focus:outline-none sm:text-sm ${
-                  ventana?.fallida ? "border-red-300" : "border-gray-300"
-                }`}
+                className={`${CAMPO} ${ventana?.fallida ? "border-red-300" : "border-gray-300"}`}
               />
               <button
                 type="button"
@@ -540,7 +688,7 @@ export default function DocumentConverter({
           <div className="flex justify-end gap-2">
             <button
               type="button"
-              onClick={olvidarContrasena}
+              onClick={() => setVentana(null)}
               disabled={ocupado}
               className="h-11 rounded-lg px-4 text-sm font-medium text-gray-600 transition hover:bg-gray-100 disabled:opacity-50"
             >
@@ -548,16 +696,94 @@ export default function DocumentConverter({
             </button>
             <button
               type="submit"
-              disabled={ocupado || !contrasena}
+              disabled={ocupado || !contrasena || miniaturas.tipo === "cargando"}
               className="inline-flex h-11 items-center gap-2 rounded-lg bg-belsue px-5 text-sm font-medium text-white transition hover:bg-belsue-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {ocupado && (
-                <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden>
-                  <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" className="opacity-25" />
-                  <path d="M22 12a10 10 0 00-10-10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-                </svg>
-              )}
-              {ocupado ? "Comprobando…" : "Continuar"}
+              {(ocupado || miniaturas.tipo === "cargando") && <Spinner />}
+              {ocupado || miniaturas.tipo === "cargando" ? "Comprobando…" : "Continuar"}
+            </button>
+          </div>
+        </form>
+      </dialog>
+
+      {/* Ventana de la contraseña NUEVA (Proteger PDF). */}
+      <dialog
+        ref={nuevaDialogRef}
+        aria-labelledby="titulo-nueva"
+        onCancel={(e) => {
+          e.preventDefault();
+          setNueva((n) => ({ ...n, abierta: false }));
+        }}
+        className="!m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-gray-200 bg-white p-0 shadow-xl backdrop:bg-gray-900/40"
+      >
+        <form onSubmit={enviarNueva} className="space-y-4 p-6" noValidate>
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-belsue-50 text-belsue">
+              <Icon name="lock-key" />
+            </span>
+            <div className="min-w-0">
+              <h2 id="titulo-nueva" className="text-base font-semibold text-gray-900">
+                Contraseña para el PDF
+              </h2>
+              <p className="mt-1 text-sm text-gray-600">
+                Hará falta para abrirlo. Apúntala: si se pierde, no hay forma de recuperarla.
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-gray-700">Contraseña nueva</span>
+              <div className="flex gap-2">
+                <input
+                  ref={nuevaRef}
+                  type={nueva.ver ? "text" : "password"}
+                  value={nueva.una}
+                  autoComplete="new-password"
+                  spellCheck={false}
+                  onChange={(e) => setNueva((n) => ({ ...n, una: e.target.value }))}
+                  className={`${CAMPO} border-gray-300`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setNueva((n) => ({ ...n, ver: !n.ver }))}
+                  aria-pressed={nueva.ver}
+                  className="h-11 shrink-0 rounded-lg border border-gray-300 px-3 text-sm text-gray-600 transition hover:bg-gray-50"
+                >
+                  {nueva.ver ? "Ocultar" : "Mostrar"}
+                </button>
+              </div>
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-gray-700">Repítela</span>
+              <input
+                type={nueva.ver ? "text" : "password"}
+                value={nueva.otra}
+                autoComplete="new-password"
+                spellCheck={false}
+                onChange={(e) => setNueva((n) => ({ ...n, otra: e.target.value }))}
+                className={`${CAMPO} w-full ${nueva.intento && problemaNueva ? "border-red-300" : "border-gray-300"}`}
+              />
+            </label>
+            {nueva.intento && problemaNueva && (
+              <p className="text-sm text-red-700" role="alert">{problemaNueva}</p>
+            )}
+            <p className="text-xs text-gray-500">No se guarda en ningún sitio: solo se usa para proteger esta copia.</p>
+          </div>
+
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setNueva((n) => ({ ...n, abierta: false }))}
+              className="h-11 rounded-lg px-4 text-sm font-medium text-gray-600 transition hover:bg-gray-100"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className="inline-flex h-11 items-center gap-2 rounded-lg bg-belsue px-5 text-sm font-medium text-white transition hover:bg-belsue-700"
+            >
+              Proteger y descargar
             </button>
           </div>
         </form>

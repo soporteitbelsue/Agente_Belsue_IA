@@ -52,6 +52,7 @@ export function parsePages(spec: string, total: number): number[] {
  */
 export const splitPdf: Conversion = {
   id: "dividir-pdf",
+  group: "organizar",
   title: "Dividir PDF",
   description: "Saca unas páginas a un PDF nuevo, o separa cada página en un PDF aparte.",
   extensions: [".pdf"],

@@ -175,6 +175,7 @@ function sheetName(baseName: string): string {
  */
 export const csvToXlsx: Conversion = {
   id: "csv-a-excel",
+  group: "convertir",
   title: "CSV → Excel",
   description: "Pasa un archivo CSV a una hoja de Excel (.xlsx), con tildes y eñes bien.",
   extensions: [".csv", ".txt"],
