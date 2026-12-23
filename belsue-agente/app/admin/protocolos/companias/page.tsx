@@ -272,7 +272,7 @@ export default function CompaniesPage() {
                       type="button"
                       onClick={() => setEditing(null)}
                       disabled={busy}
-                      className="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-50"
+                      className="btn-secundario px-3 py-1.5 text-sm hover:bg-gray-50"
                     >
                       Cancelar
                     </button>
@@ -297,7 +297,7 @@ export default function CompaniesPage() {
                         })
                       }
                       disabled={busy}
-                      className="rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40"
+                      className="btn-secundario px-3 py-1.5 text-xs hover:bg-gray-50 disabled:opacity-40"
                     >
                       Editar
                     </button>

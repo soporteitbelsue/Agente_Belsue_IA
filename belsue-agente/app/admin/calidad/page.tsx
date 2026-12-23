@@ -102,7 +102,7 @@ export default function QualityPage() {
         <button
           onClick={() => act("generar")}
           disabled={busy !== null}
-          className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 disabled:opacity-50"
+          className="btn-secundario px-4 py-2 text-sm hover:bg-gray-50 disabled:opacity-50"
         >
           {busy === "generar" ? "Generando… (1-2 min)" : "Añadir 30 preguntas de prueba"}
         </button>

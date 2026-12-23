@@ -287,7 +287,7 @@ export default function UsersPage() {
                   }
                 }}
                 disabled={creating || !password}
-                className="shrink-0 rounded-md border border-gray-300 px-3 py-2 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40"
+                className="btn-secundario shrink-0 px-3 py-2 text-xs hover:bg-gray-50 disabled:opacity-40"
               >
                 {copied ? "Copiado ✓" : "Copiar"}
               </button>

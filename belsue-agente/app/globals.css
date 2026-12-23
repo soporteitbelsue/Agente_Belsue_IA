@@ -187,14 +187,59 @@ button:disabled,
   background-color: rgb(var(--surface) / var(--tw-bg-opacity, 1));
 }
 
-/* Botones de acento: color plano con una sombra corta, sin brillos. */
-button.bg-belsue,
-a.bg-belsue {
+/* Botones "filo dorado": esquinas casi rectas, una raya dorada abajo
+   (como la línea de la cabecera) y letra algo más espaciada.
+   - Principal: cualquier botón o enlace con fondo granate.
+   - Secundario: clase btn-secundario (blanco, mismo filo dorado).
+   - Peligro: botones rojos, con el filo en rojo oscuro.
+   Los redondos (rounded-full: enviar, chips) se quedan como están. */
+button.bg-belsue:not(.rounded-full),
+a.bg-belsue:not(.rounded-full),
+.btn-secundario,
+button.bg-red-600:not(.rounded-full),
+button.bg-red-700:not(.rounded-full) {
+  border: 1px solid transparent;
+  border-bottom: 3px solid rgb(var(--ember));
+  border-radius: 6px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transition:
+    background-color 0.15s,
+    transform 0.1s,
+    border-color 0.15s;
+}
+button.bg-belsue:not(.rounded-full),
+a.bg-belsue:not(.rounded-full) {
   box-shadow: 0 1px 2px rgb(var(--deep) / 0.2);
 }
-button.bg-belsue:not(:disabled):hover,
-a.bg-belsue:hover {
-  box-shadow: 0 6px 16px -8px rgb(var(--belsue) / 0.6);
+.btn-secundario {
+  border-color: rgb(var(--gray-300));
+  border-bottom-color: rgb(var(--ember));
+  background-color: #ffffff;
+  color: rgb(var(--gray-800));
+}
+.btn-secundario:not(:disabled):hover {
+  background-color: rgb(var(--gray-50));
+}
+button.bg-red-600:not(.rounded-full),
+button.bg-red-700:not(.rounded-full) {
+  border-bottom-color: #7f1d1d;
+}
+/* Los pequeños (text-xs) llevan el filo más fino. */
+button.bg-belsue.text-xs:not(.rounded-full),
+a.bg-belsue.text-xs:not(.rounded-full),
+.btn-secundario.text-xs,
+button.bg-red-600.text-xs:not(.rounded-full) {
+  border-bottom-width: 2px;
+}
+/* Al pulsar, el botón baja un pelo. */
+button.bg-belsue:not(.rounded-full):not(:disabled):active,
+a.bg-belsue:not(.rounded-full):active,
+button.btn-secundario:not(:disabled):active,
+a.btn-secundario:active,
+button.bg-red-600:not(.rounded-full):not(:disabled):active,
+button.bg-red-700:not(.rounded-full):not(:disabled):active {
+  transform: translateY(1px);
 }
 
 /* Texto granate y filos: salen de variables propias para poder

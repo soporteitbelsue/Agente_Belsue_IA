@@ -154,7 +154,7 @@ function AddStepForm({
           type="button"
           onClick={() => setOpen(false)}
           disabled={busy}
-          className="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-50"
+          className="btn-secundario px-3 py-1.5 text-sm hover:bg-gray-50"
         >
           Cancelar
         </button>
@@ -334,7 +334,7 @@ function StepRow({
                   setEditingText(false);
                 }}
                 disabled={busy}
-                className="rounded-md border border-gray-300 px-3 py-1 text-xs font-medium text-gray-600 hover:bg-gray-50"
+                className="btn-secundario px-3 py-1 text-xs hover:bg-gray-50"
               >
                 Cancelar
               </button>
@@ -430,7 +430,7 @@ function StepRow({
                     type="button"
                     onClick={() => setDraft(step.notes ?? "")}
                     disabled={busy}
-                    className="rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50"
+                    className="btn-secundario px-3 py-1.5 text-xs hover:bg-gray-50"
                   >
                     Descartar
                   </button>
@@ -711,7 +711,7 @@ export default function FichaPage() {
                   type="button"
                   onClick={toggleArchived}
                   disabled={busyRecord}
-                  className="rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40"
+                  className="btn-secundario px-3 py-1.5 text-xs hover:bg-gray-50 disabled:opacity-40"
                 >
                   {record.archived_at ? "Desarchivar" : "Archivar"}
                 </button>

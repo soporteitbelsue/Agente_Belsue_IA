@@ -196,7 +196,7 @@ export default function InternalDocs({ folderId }: { folderId: string | null }) 
               type="button"
               onClick={() => setAccion({ tipo: "nuevaCarpeta" })}
               disabled={ocupado}
-              className="inline-flex h-11 items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
+              className="btn-secundario inline-flex h-11 items-center gap-2 px-4 text-sm transition hover:bg-gray-50 disabled:opacity-50"
             >
               <Icono name={ICON.carpetaNueva} />
               Nueva carpeta

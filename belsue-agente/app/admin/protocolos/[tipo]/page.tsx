@@ -158,7 +158,7 @@ export default function ProtocolTypePage() {
           </button>
           <Link
             href={`/admin/protocolos/${tipo}/plantilla`}
-            className="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            className="btn-secundario px-4 py-2.5 text-sm hover:bg-gray-50"
           >
             Editar plantilla
           </Link>
@@ -236,7 +236,7 @@ export default function ProtocolTypePage() {
                 setFormError(null);
               }}
               disabled={creating}
-              className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40"
+              className="btn-secundario px-4 py-2.5 text-sm hover:bg-gray-50 disabled:opacity-40"
             >
               Cancelar
             </button>

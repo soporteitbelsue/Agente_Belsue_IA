@@ -142,7 +142,7 @@ export default function PdfReindexer() {
             onClick={() => {
               stopRef.current = true;
             }}
-            className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50"
+            className="btn-secundario px-4 py-2 text-sm hover:bg-gray-50"
           >
             Parar al terminar el actual
           </button>
