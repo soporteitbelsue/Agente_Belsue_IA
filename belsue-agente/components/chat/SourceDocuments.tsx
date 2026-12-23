@@ -4,6 +4,7 @@ import { useState } from "react";
 import DocumentViewer from "@/components/DocumentViewer";
 import { NO_ANSWER_RE } from "@/lib/noAnswer";
 import type { Source } from "@/types";
+import Icon from "@/components/ui/Icon";
 
 /** Documentos como mucho bajo una respuesta cuando no cita ninguno por nombre. */
 const FALLBACK_MAX = 3;
@@ -159,9 +160,7 @@ export default function SourceDocuments({
               title="Abrir el documento"
               className="inline-flex max-w-full items-center gap-2 rounded-xl border border-ios-border bg-ios-surface px-3 py-2 text-left text-[14px] text-ios-label shadow-ios transition-colors duration-150 hover:bg-ios-surface-hover disabled:opacity-60"
             >
-              <svg className="h-4 w-4 shrink-0 text-ios-accent" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" aria-hidden>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
-              </svg>
+              <Icon name="file-text" className="h-4 w-4 shrink-0 text-ios-accent" />
               <span className="min-w-0 truncate">
                 {doc.name}
                 {doc.company && (

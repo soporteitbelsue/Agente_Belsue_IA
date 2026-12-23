@@ -7,6 +7,7 @@ import { useSession } from "next-auth/react";
 import LessonForm from "@/components/cursos/LessonForm";
 import DocumentViewer from "@/components/DocumentViewer";
 import type { CourseWithLessons, Lesson } from "@/types";
+import Icon from "@/components/ui/Icon";
 
 const TYPE_LABEL: Record<string, string> = {
   pptx: "PowerPoint",
@@ -384,9 +385,7 @@ export default function CursoPage({ params }: { params: { id: string } }) {
               }`}
             >
               {lesson.viewed ? (
-                <svg className="animate-pop h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={3} stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-                </svg>
+                <Icon name="check" className="animate-pop h-3.5 w-3.5" />
               ) : (
                 i + 1
               )}
@@ -461,9 +460,7 @@ export default function CursoPage({ params }: { params: { id: string } }) {
                     aria-label="Subir la lección"
                     className="rounded p-0.5 text-gray-300 transition hover:bg-gray-100 hover:text-belsue disabled:invisible"
                   >
-                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2.2} stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
-                    </svg>
+                    <Icon name="caret-up" className="h-4 w-4" />
                   </button>
                   <button
                     onClick={() => moveLesson(i, 1)}
@@ -472,9 +469,7 @@ export default function CursoPage({ params }: { params: { id: string } }) {
                     aria-label="Bajar la lección"
                     className="rounded p-0.5 text-gray-300 transition hover:bg-gray-100 hover:text-belsue disabled:invisible"
                   >
-                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2.2} stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-                    </svg>
+                    <Icon name="caret-down" className="h-4 w-4" />
                   </button>
                   <button
                     onClick={() => removeLesson(lesson)}
@@ -506,9 +501,7 @@ export default function CursoPage({ params }: { params: { id: string } }) {
           onClick={() => setAdding(true)}
           className="inline-flex items-center gap-2 rounded-lg bg-belsue px-4 py-2 text-sm font-medium text-white transition hover:bg-belsue-700"
         >
-          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-          </svg>
+          <Icon name="plus" className="h-4 w-4" />
           Añadir lección
         </button>
       )}

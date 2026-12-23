@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/authOptions";
 import PortalLogo from "@/components/PortalLogo";
 import { APPS_ICON, APPS_PATH, appsFor } from "@/lib/apps";
 import { SCOPE_LIST, type AgentScope } from "@/lib/scopes";
+import Icon from "@/components/ui/Icon";
 
 /**
  * Puerta de entrada: al iniciar sesión se elige portal. Cada uno es un espacio
@@ -27,16 +28,7 @@ const PORTAL_HIGHLIGHTS: Record<AgentScope, string[]> = {
 
 function Check() {
   return (
-    <svg
-      className="mt-[3px] h-3.5 w-3.5 shrink-0 text-belsue"
-      fill="none"
-      viewBox="0 0 24 24"
-      strokeWidth={3}
-      stroke="currentColor"
-      aria-hidden
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-    </svg>
+    <Icon name="check" className="mt-[3px] h-3.5 w-3.5 shrink-0 text-belsue" />
   );
 }
 
@@ -98,16 +90,7 @@ function PortalCard({
 
       <span className="mt-6 inline-flex items-center gap-1.5 pt-1 text-sm font-semibold text-belsue">
         Entrar
-        <svg
-          className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
-          fill="none"
-          viewBox="0 0 24 24"
-          strokeWidth={2}
-          stroke="currentColor"
-          aria-hidden
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
-        </svg>
+        <Icon name="arrow-right" className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
       </span>
     </Link>
   );
@@ -165,9 +148,7 @@ export default async function HomePage() {
             highlights={apps.map((app) => app.title)}
             icon={
               <span className="glow-ring flex h-14 w-14 items-center justify-center rounded-2xl bg-[#fff] text-belsue">
-                <svg className="h-8 w-8" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor" aria-hidden>
-                  <path strokeLinecap="round" strokeLinejoin="round" d={APPS_ICON} />
-                </svg>
+                <Icon name={APPS_ICON} className="h-9 w-9" />
               </span>
             }
           />

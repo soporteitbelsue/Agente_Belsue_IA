@@ -12,6 +12,7 @@ import {
   parseScope,
   type ScopeConfig,
 } from "@/lib/scopes";
+import Icon from "@/components/ui/Icon";
 
 function initials(name: string): string {
   return name
@@ -155,9 +156,7 @@ function HeaderInner() {
                     : "border border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
                 }`}
               >
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" aria-hidden>
-                  <path strokeLinecap="round" strokeLinejoin="round" d={APPS_ICON} />
-                </svg>
+                <Icon name={APPS_ICON} className="h-[18px] w-[18px]" />
                 <span className="hidden sm:inline">Apps</span>
               </Link>
             )}
@@ -169,9 +168,7 @@ function HeaderInner() {
                 title="Cambiar de portal"
                 className="inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
               >
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
-                </svg>
+                <Icon name="compass" className="h-4 w-4" />
                 <span className="hidden sm:inline">Portales</span>
               </Link>
             )}
@@ -194,19 +191,7 @@ function HeaderInner() {
               className="flex items-center gap-1 rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-sm text-gray-700 transition hover:bg-gray-50"
               title="Cerrar sesión"
             >
-              <svg
-                className="h-4 w-4"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={2}
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75"
-                />
-              </svg>
+              <Icon name="sign-out" className="h-4 w-4" />
               <span className="hidden sm:inline">Salir</span>
             </button>
             </div>

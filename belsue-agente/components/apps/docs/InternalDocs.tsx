@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent, type ReactNode } from "react";
 import type { DocFile, DocFolder } from "@/lib/internalDocs";
-import { ICON, Icono, KIND_LABEL, folderHref, formatDate, formatSize } from "./icons";
+import type { IconName, IconTone } from "@/components/ui/Icon";
+import { ICON, Icono, KIND_LABEL, KIND_TONE, TONE_TILE, folderHref, formatDate, formatSize } from "./icons";
 
 /** Carpeta del árbol completo (para la ruta de arriba y "Mover a…"). */
 interface Nodo {
@@ -197,7 +198,7 @@ export default function InternalDocs({ folderId }: { folderId: string | null }) 
               disabled={ocupado}
               className="inline-flex h-11 items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
             >
-              <Icono d={ICON.carpetaNueva} />
+              <Icono name={ICON.carpetaNueva} />
               Nueva carpeta
             </button>
             <button
@@ -206,7 +207,7 @@ export default function InternalDocs({ folderId }: { folderId: string | null }) 
               disabled={ocupado}
               className="inline-flex h-11 items-center gap-2 rounded-lg bg-belsue px-4 text-sm font-medium text-white transition hover:bg-belsue-700 disabled:opacity-50"
             >
-              <Icono d={ICON.subir} />
+              <Icono name={ICON.subir} />
               Subir archivos
             </button>
             <input
@@ -279,8 +280,8 @@ export default function InternalDocs({ folderId }: { folderId: string | null }) 
 
           {vacia ? (
             <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-belsue-50 text-belsue">
-                <Icono d={ICON.carpeta} className="h-6 w-6" />
+              <span className={`flex h-12 w-12 items-center justify-center rounded-full ${TONE_TILE.carpeta}`}>
+                <Icono name={ICON.carpeta} tone="carpeta" className="h-6 w-6" />
               </span>
               <p className="font-medium text-gray-800">
                 {folderId ? "Esta carpeta está vacía" : "Todavía no hay nada"}
@@ -297,7 +298,7 @@ export default function InternalDocs({ folderId }: { folderId: string | null }) 
                   key={c.id}
                   href={folderHref(c.id)}
                   icono={ICON.carpeta}
-                  iconoClase="bg-belsue-50 text-belsue"
+                  tono="carpeta"
                   nombre={c.name}
                   detalle={[c.createdBy, formatDate(c.createdAt)].filter(Boolean).join(" · ")}
                   item={{ tipo: "carpeta", data: c }}
@@ -310,7 +311,7 @@ export default function InternalDocs({ folderId }: { folderId: string | null }) 
                   key={a.id}
                   href={`/chat/apps/documentacion/ver/${a.id}`}
                   icono={ICON[a.kind]}
-                  iconoClase="bg-gray-100 text-gray-600"
+                  tono={KIND_TONE[a.kind]}
                   nombre={a.name}
                   detalle={[KIND_LABEL[a.kind], formatSize(a.sizeBytes), a.createdBy, formatDate(a.createdAt)]
                     .filter(Boolean)
@@ -352,7 +353,7 @@ export default function InternalDocs({ folderId }: { folderId: string | null }) 
 function Fila({
   href,
   icono,
-  iconoClase,
+  tono,
   nombre,
   detalle,
   item,
@@ -361,8 +362,8 @@ function Fila({
   descarga,
 }: {
   href: string;
-  icono: string;
-  iconoClase: string;
+  icono: IconName;
+  tono: IconTone;
   nombre: string;
   detalle: string;
   item: Elemento;
@@ -374,8 +375,8 @@ function Fila({
   return (
     <li className="flex items-center gap-1 py-1.5 pl-3 pr-1 hover:bg-gray-50">
       <Link href={href} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-1.5 pr-2">
-        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${iconoClase}`}>
-          <Icono d={icono} />
+        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${TONE_TILE[tono]}`}>
+          <Icono name={icono} tone={tono} />
         </span>
         <span className="min-w-0">
           <span className="block font-medium text-gray-800 [overflow-wrap:anywhere]">{nombre}</span>
@@ -384,7 +385,7 @@ function Fila({
       </Link>
       {descarga && (
         <a href={descarga} aria-label={`Descargar ${nombre}`} title="Descargar" className={`${BOTON_FILA} max-sm:hidden`}>
-          <Icono d={ICON.descargar} />
+          <Icono name={ICON.descargar} />
         </a>
       )}
       <button
@@ -395,7 +396,7 @@ function Fila({
         title="Cambiar nombre"
         className={BOTON_FILA}
       >
-        <Icono d={ICON.renombrar} />
+        <Icono name={ICON.renombrar} />
       </button>
       <button
         type="button"
@@ -405,7 +406,7 @@ function Fila({
         title="Mover a otra carpeta"
         className={BOTON_FILA}
       >
-        <Icono d={ICON.mover} />
+        <Icono name={ICON.mover} />
       </button>
       <button
         type="button"
@@ -415,7 +416,7 @@ function Fila({
         title="Borrar"
         className={`${BOTON_FILA} hover:!bg-red-50 hover:!text-red-700`}
       >
-        <Icono d={ICON.borrar} />
+        <Icono name={ICON.borrar} tone="peligro" />
       </button>
     </li>
   );

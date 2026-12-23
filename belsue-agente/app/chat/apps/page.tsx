@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getServerSession } from "next-auth";
 import { appsFor } from "@/lib/apps";
 import { authOptions } from "@/lib/authOptions";
+import Icon from "@/components/ui/Icon";
 
 export const metadata = { title: "Apps · El Formador" };
 
@@ -34,9 +35,7 @@ export default async function AppsPage() {
               className="group flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-belsue/40 hover:shadow-md"
             >
               <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-belsue/10 text-belsue">
-                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" aria-hidden>
-                  <path strokeLinecap="round" strokeLinejoin="round" d={app.icon} />
-                </svg>
+                <Icon name={app.icon} className="h-7 w-7" />
               </span>
               <span>
                 <span className="block font-semibold text-gray-800 group-hover:text-belsue">

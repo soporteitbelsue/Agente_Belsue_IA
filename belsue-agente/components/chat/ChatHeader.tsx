@@ -6,30 +6,23 @@ import { useSession, signOut } from "next-auth/react";
 import PortalLogo from "@/components/PortalLogo";
 import { SCOPE_LIST, scopeConfig, type AgentScope } from "@/lib/scopes";
 import { APPS_ICON, APPS_PATH } from "@/lib/apps";
+import UiIcon, { type IconName } from "@/components/ui/Icon";
 
-/** Icono de trazo (Heroicons, 24px, contorno) con el grosor del chat. */
-function Icon({ d, className = "h-5 w-5" }: { d: string; className?: string }) {
-  return (
-    <svg className={className} fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" aria-hidden>
-      <path strokeLinecap="round" strokeLinejoin="round" d={d} />
-    </svg>
-  );
+/** Icono del chat (Phosphor, duotono), del color del texto que lo rodea. */
+function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: string }) {
+  return <UiIcon name={name} className={className} />;
 }
 
 const ICONS = {
-  menu: "M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5",
-  more: "M6.75 12a.75.75 0 11-1.5 0 .75.75 0 011.5 0zM12.75 12a.75.75 0 11-1.5 0 .75.75 0 011.5 0zM18.75 12a.75.75 0 11-1.5 0 .75.75 0 011.5 0z",
-  sources:
-    "M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z",
-  link: "M8.25 4.5l7.5 7.5-7.5 7.5",
-  portals:
-    "M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z",
-  account:
-    "M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z",
-  logout:
-    "M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75",
-  check: "M4.5 12.75l6 6 9-13.5",
-};
+  menu: "list",
+  more: "dots-three",
+  sources: "files",
+  link: "caret-right",
+  portals: "compass",
+  account: "user-circle",
+  logout: "sign-out",
+  check: "check",
+} satisfies Record<string, IconName>;
 
 /** Cierra un menú desplegable al pulsar fuera o con Escape. */
 function useDismiss(
@@ -86,7 +79,7 @@ function PortalRow({
       <span className="flex-1 truncate">{title}</span>
       {current && (
         <span className="text-ios-accent">
-          <Icon d={ICONS.check} />
+          <Icon name={ICONS.check} />
         </span>
       )}
     </Link>
@@ -115,7 +108,7 @@ function MenuRow({
   className = "",
   children,
 }: {
-  icon: string;
+  icon: IconName;
   href?: string;
   onClick?: () => void;
   trailing?: ReactNode;
@@ -125,7 +118,7 @@ function MenuRow({
   const content = (
     <>
       <span className="text-ios-secondary">
-        <Icon d={icon} />
+        <Icon name={icon} />
       </span>
       <span className="flex-1 truncate">{children}</span>
       {trailing}
@@ -183,7 +176,7 @@ export default function ChatHeader({
           aria-label="Abrir historial"
           className="-ml-1 flex h-11 w-11 items-center justify-center rounded-full text-ios-accent transition-colors duration-150 hover:bg-ios-fill md:hidden"
         >
-          <Icon d={ICONS.menu} className="h-6 w-6" />
+          <Icon name={ICONS.menu} className="h-6 w-6" />
         </button>
 
         {/* El robot, logo del asistente en los dos portales, con el aro dorado. */}
@@ -206,7 +199,7 @@ export default function ChatHeader({
             className="flex h-11 shrink-0 items-center gap-2 rounded-xl bg-ios-surface px-3 text-[15px] font-semibold text-ios-label shadow-ios transition-colors duration-150 hover:bg-ios-surface-hover lg:px-4"
           >
             <span className="text-ios-accent">
-              <Icon d={APPS_ICON} />
+              <Icon name={APPS_ICON} />
             </span>
             <span className="sr-only lg:not-sr-only">Apps</span>
           </Link>
@@ -228,7 +221,7 @@ export default function ChatHeader({
             }`}
           >
             <span className="text-ios-accent">
-              <Icon d={ICONS.portals} />
+              <Icon name={ICONS.portals} />
             </span>
             <span className="sr-only lg:not-sr-only">Portales</span>
           </button>
@@ -294,7 +287,7 @@ export default function ChatHeader({
               menuOpen ? "bg-ios-fill-hover" : "bg-ios-fill hover:bg-ios-fill-hover"
             }`}
           >
-            <Icon d={ICONS.more} className="h-6 w-6" />
+            <Icon name={ICONS.more} className="h-6 w-6" />
           </button>
 
           {menuOpen && (

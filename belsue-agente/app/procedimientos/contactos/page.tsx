@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import type { Contact } from "@/types";
+import Icon from "@/components/ui/Icon";
 
 const SCOPE = "procedimientos";
 
@@ -249,9 +250,7 @@ export default function ContactosPage() {
             }}
             className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-belsue px-4 py-2 text-sm font-medium text-white transition hover:bg-belsue-700"
           >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
+            <Icon name="plus" className="h-4 w-4" />
             Añadir contacto
           </button>
         )}

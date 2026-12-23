@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_SCOPE, scopeConfig, type AgentScope } from "@/lib/scopes";
 import type { ChatMessage, Message, Source } from "@/types";
 import MessageBubble from "./MessageBubble";
+import Icon from "@/components/ui/Icon";
 
 const MAX_TEXTAREA_LINES = 4;
 
@@ -432,9 +433,7 @@ export default function ChatWindow({
                   title="Enviar"
                   className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ios-accent text-white transition-[background-color,opacity] duration-150 hover:bg-ios-accent-hover disabled:opacity-40 disabled:hover:bg-ios-accent"
                 >
-                  <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={2.2} stroke="currentColor" aria-hidden>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 19.5v-15m0 0l-6 6m6-6l6 6" />
-                  </svg>
+                  <Icon name="arrow-up" className="h-5 w-5" />
                 </button>
               </div>
 

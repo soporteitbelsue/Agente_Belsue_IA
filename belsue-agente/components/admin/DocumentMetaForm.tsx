@@ -10,6 +10,7 @@ import {
   type AgentScope,
 } from "@/lib/scopes";
 import { useAllCategories } from "@/components/CategoriesProvider";
+import Icon from "@/components/ui/Icon";
 
 export interface EditableDocument {
   id: string;
@@ -94,9 +95,7 @@ export default function DocumentMetaForm({
     return (
       <div className="py-6 text-center">
         <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-green-100">
-          <svg className="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-          </svg>
+          <Icon name="check" className="h-6 w-6 text-green-600" />
         </div>
         <p className="font-medium text-gray-800">Documento actualizado</p>
       </div>

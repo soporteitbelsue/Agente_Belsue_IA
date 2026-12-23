@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
 import type { ConversionOption, ConversionSummary } from "@/lib/conversions/types";
+import Icon from "@/components/ui/Icon";
 
 type Estado =
   | { tipo: "inicial" }
@@ -90,14 +91,6 @@ function problema(
 const BOTON_FILA =
   "flex h-11 w-11 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 hover:text-gray-800 disabled:cursor-not-allowed disabled:opacity-30";
 
-/** Icono de trazo (24px). */
-function Icono({ d }: { d: string }) {
-  return (
-    <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" aria-hidden>
-      <path strokeLinecap="round" strokeLinejoin="round" d={d} />
-    </svg>
-  );
-}
 
 /**
  * Conversor de archivos. Sube los archivos a nuestra API, que los convierte
@@ -337,9 +330,7 @@ export default function DocumentConverter({
                 : "border-gray-300 bg-white hover:border-belsue/50 hover:bg-gray-50"
             } ${ocupado ? "cursor-wait opacity-60" : ""}`}
           >
-            <svg className="h-8 w-8 text-belsue" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor" aria-hidden>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
-            </svg>
+            <Icon name="upload-simple" className="h-8 w-8 text-belsue" />
             {!varios && archivos[0] ? (
               <p className="text-sm text-gray-700">
                 <span className="font-semibold [overflow-wrap:anywhere]">{archivos[0].file.name}</span>{" "}
@@ -383,7 +374,7 @@ export default function DocumentConverter({
                     title="Subir"
                     className={BOTON_FILA}
                   >
-                    <Icono d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+                    <Icon name="caret-up" />
                   </button>
                   <button
                     type="button"
@@ -393,7 +384,7 @@ export default function DocumentConverter({
                     title="Bajar"
                     className={BOTON_FILA}
                   >
-                    <Icono d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                    <Icon name="caret-down" />
                   </button>
                   <button
                     type="button"
@@ -403,7 +394,7 @@ export default function DocumentConverter({
                     title="Quitar"
                     className={`${BOTON_FILA} hover:!text-red-700`}
                   >
-                    <Icono d="M6 18L18 6M6 6l12 12" />
+                    <Icon name="x" />
                   </button>
                 </li>
               ))}
@@ -501,7 +492,7 @@ export default function DocumentConverter({
         <form onSubmit={enviarContrasena} className="space-y-4 p-6">
           <div className="flex items-start gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-belsue-50 text-belsue">
-              <Icono d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+              <Icon name="lock-key" />
             </span>
             <div className="min-w-0">
               <h2 id="titulo-contrasena" className="text-base font-semibold text-gray-900">

@@ -4,6 +4,7 @@ import { useState } from "react";
 import NoteForm from "@/components/admin/NoteForm";
 import UploadForm from "@/components/admin/UploadForm";
 import { scopeConfig, type AgentScope } from "@/lib/scopes";
+import Icon from "@/components/ui/Icon";
 
 /**
  * Aportar conocimiento: primero se elige entre nota o documento y después se
@@ -46,9 +47,7 @@ export default function AddKnowledgeModal({
             aria-label="Cerrar"
             className="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
           >
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            <Icon name="x" className="h-5 w-5" />
           </button>
         </div>
 

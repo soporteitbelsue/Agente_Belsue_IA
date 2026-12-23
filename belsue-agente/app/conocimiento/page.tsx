@@ -15,6 +15,7 @@ import {
   useCategoryFilterOptions,
   useCategoryLookup,
 } from "@/components/CategoriesProvider";
+import Icon from "@/components/ui/Icon";
 
 /** Nota o documento: en esta pantalla se tratan igual. */
 interface Item {
@@ -111,9 +112,7 @@ function Modal({
             aria-label="Cerrar"
             className="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
           >
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            <Icon name="x" className="h-5 w-5" />
           </button>
         </div>
         {children}
@@ -337,9 +336,7 @@ function ConocimientoContent() {
           onClick={() => setAdding(true)}
           className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-belsue px-4 py-2 text-sm font-medium text-white transition hover:bg-belsue-700"
         >
-          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-          </svg>
+          <Icon name="plus" className="h-4 w-4" />
           Añadir conocimiento
         </button>
       </div>
@@ -420,21 +417,11 @@ function ConocimientoContent() {
               }
               className="flex items-center gap-3 rounded-lg border border-gray-200 bg-white p-4 text-left shadow-sm transition hover:border-belsue hover:shadow-md"
             >
-              <svg
-                className={`h-9 w-9 shrink-0 ${
-                  folder.key === NO_FOLDER ? "text-gray-300" : "text-belsue"
-                }`}
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={1.5}
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z"
-                />
-              </svg>
+              <Icon
+                name="folder"
+                tone={folder.key === NO_FOLDER ? "current" : "carpeta"}
+                className={`h-9 w-9 shrink-0 ${folder.key === NO_FOLDER ? "text-gray-300" : ""}`}
+              />
               <span className="min-w-0">
                 <span className="block truncate font-semibold text-gray-800">
                   {folder.label}
@@ -451,9 +438,7 @@ function ConocimientoContent() {
       {!loading &&
         (showFolders ? folders.length === 0 : visible.length === 0) && (
           <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-gray-300 py-16 text-center">
-            <svg className="mb-3 h-12 w-12 text-gray-300" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
-            </svg>
+            <Icon name="book-open-text" className="mb-3 h-12 w-12 text-gray-300" />
             <p className="text-sm text-gray-500">
               {items.length === 0
                 ? "Todavía no hay nada aquí. Añade la primera nota o sube un documento."

@@ -13,32 +13,22 @@ import {
   type ExtraLinkIcon,
 } from "@/lib/scopes";
 import type { Conversation } from "@/types";
+import Icon, { type IconName } from "@/components/ui/Icon";
 
-/** Trazo de cada icono de las secciones extra (Heroicons, 24px, contorno). */
-const EXTRA_LINK_ICONS: Record<ExtraLinkIcon, string> = {
-  // Birrete
-  cursos:
-    "M4.26 10.147a60.438 60.438 0 00-.491 6.347A48.62 48.62 0 0112 20.904a48.62 48.62 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.636 50.636 0 00-2.658-.813A59.906 59.906 0 0112 3.493a59.903 59.903 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.717 50.717 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5",
-  // Teléfono
-  contactos:
-    "M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z",
+/** Icono de cada sección extra. */
+const EXTRA_LINK_ICONS: Record<ExtraLinkIcon, IconName> = {
+  cursos: "graduation-cap",
+  contactos: "phone",
 };
 
-/** Iconos propios de la barra (Heroicons, contorno). */
+/** Iconos propios de la barra. */
 const ICONS = {
-  // Lápiz sobre cuadrado: redactar
-  compose:
-    "M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10",
-  search: "M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z",
-  // Ventana con panel a la izquierda: plegar / desplegar la barra
-  sidebar:
-    "M3.75 5.25h16.5a.75.75 0 01.75.75v12a.75.75 0 01-.75.75H3.75a.75.75 0 01-.75-.75V6a.75.75 0 01.75-.75zM9 5.25v13.5",
-  // Pila de fichas: conocimiento / procedimientos del equipo
-  stack:
-    "M6 6.878V6a2.25 2.25 0 012.25-2.25h7.5A2.25 2.25 0 0118 6v.878m-12 0c.235-.083.487-.128.75-.128h10.5c.263 0 .515.045.75.128m-12 0A2.25 2.25 0 004.5 9v.878m13.5-3A2.25 2.25 0 0119.5 9v.878m0 0a2.246 2.246 0 00-.75-.128H5.25c-.263 0-.515.045-.75.128m15 0A2.25 2.25 0 0121 12v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6c0-.98.626-1.813 1.5-2.122",
-  trash:
-    "M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0",
-};
+  compose: "note-pencil",
+  search: "magnifying-glass",
+  sidebar: "sidebar-simple",
+  stack: "stack",
+  trash: "trash",
+} satisfies Record<string, IconName>;
 
 /** Botón-tesela de los accesos rápidos (Aportar, Ver, Cursos, Contactos). */
 const TILE =
@@ -160,9 +150,7 @@ export default function ConversationSidebar({
       : "Ver conocimiento del equipo";
   const knowledgeHref = `/conocimiento?scope=${scope}`;
   const knowledgeIcon = (
-    <svg className="h-[22px] w-[22px]" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" aria-hidden>
-      <path strokeLinecap="round" strokeLinejoin="round" d={ICONS.stack} />
-    </svg>
+    <Icon name={ICONS.stack} className="h-[22px] w-[22px]" />
   );
 
   const toggleButton = onToggleCollapsed && (
@@ -174,9 +162,7 @@ export default function ConversationSidebar({
       title={collapsed ? "Desplegar la barra lateral" : "Plegar la barra lateral"}
       className={ROUND}
     >
-      <svg className="h-[22px] w-[22px]" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" aria-hidden>
-        <path strokeLinecap="round" strokeLinejoin="round" d={ICONS.sidebar} />
-      </svg>
+      <Icon name={ICONS.sidebar} className="h-[22px] w-[22px]" />
     </button>
   );
 
@@ -192,9 +178,7 @@ export default function ConversationSidebar({
           title="Nueva conversación"
           className={ROUND}
         >
-          <svg className="h-[22px] w-[22px]" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" aria-hidden>
-            <path strokeLinecap="round" strokeLinejoin="round" d={ICONS.compose} />
-          </svg>
+          <Icon name={ICONS.compose} className="h-[22px] w-[22px]" />
         </button>
 
         <span aria-hidden className="my-1 h-px w-10 bg-ios-separator" />
@@ -206,9 +190,7 @@ export default function ConversationSidebar({
         </Link>
         {config.extraLinks?.map((link) => (
           <Link key={link.href} href={link.href} title={link.label} className={RAIL_TILE}>
-            <svg className="h-[22px] w-[22px]" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" aria-hidden>
-              <path strokeLinecap="round" strokeLinejoin="round" d={EXTRA_LINK_ICONS[link.icon]} />
-            </svg>
+            <Icon name={EXTRA_LINK_ICONS[link.icon]} className="h-[22px] w-[22px]" />
             {link.label}
           </Link>
         ))}
@@ -232,17 +214,13 @@ export default function ConversationSidebar({
               title="Nueva conversación"
               className={ROUND}
             >
-              <svg className="h-[22px] w-[22px]" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" aria-hidden>
-                <path strokeLinecap="round" strokeLinejoin="round" d={ICONS.compose} />
-              </svg>
+              <Icon name={ICONS.compose} className="h-[22px] w-[22px]" />
             </button>
           </div>
         </div>
 
         <label className="flex h-11 items-center gap-2 rounded-field bg-ios-fill px-3 text-ios-secondary focus-within:bg-ios-fill-hover focus-within:outline focus-within:outline-2 focus-within:outline-ios-accent">
-          <svg className="h-[18px] w-[18px] shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" aria-hidden>
-            <path strokeLinecap="round" strokeLinejoin="round" d={ICONS.search} />
-          </svg>
+          <Icon name={ICONS.search} className="h-[18px] w-[18px] shrink-0" />
           <span className="sr-only">Buscar conversaciones</span>
           <input
             type="search"
@@ -275,9 +253,7 @@ export default function ConversationSidebar({
               onClick={() => onNavigate?.()}
               className={TILE}
             >
-              <svg className="h-[22px] w-[22px]" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" aria-hidden>
-                <path strokeLinecap="round" strokeLinejoin="round" d={EXTRA_LINK_ICONS[link.icon]} />
-              </svg>
+              <Icon name={EXTRA_LINK_ICONS[link.icon]} className="h-[22px] w-[22px]" />
               {link.label}
             </Link>
           ))}
@@ -296,9 +272,7 @@ export default function ConversationSidebar({
           </div>
         ) : conversations.length === 0 ? (
           <div className="mt-10 flex flex-col items-center px-4 text-center text-ios-secondary">
-            <svg className="mb-2 h-8 w-8" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" aria-hidden>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z" />
-            </svg>
+            <Icon name="chat-circle-dots" className="mb-2 h-8 w-8" />
             <p className="text-[15px]">Empieza tu primera consulta</p>
           </div>
         ) : groups.length === 0 ? (
@@ -374,9 +348,7 @@ export default function ConversationSidebar({
                           title="Eliminar"
                           className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-ios-secondary opacity-0 transition duration-150 hover:bg-ios-fill hover:text-red-700 focus-visible:opacity-100 group-hover/item:opacity-100"
                         >
-                          <svg className="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor" aria-hidden>
-                            <path strokeLinecap="round" strokeLinejoin="round" d={ICONS.trash} />
-                          </svg>
+                          <Icon name={ICONS.trash} className="h-[18px] w-[18px]" />
                         </button>
                       )}
                     </li>

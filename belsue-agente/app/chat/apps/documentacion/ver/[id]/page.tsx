@@ -65,11 +65,11 @@ export default async function VerDocumentoPage({ params }: { params: { id: strin
         </div>
         <div className="flex gap-2">
           <a href={src} target="_blank" rel="noopener noreferrer" className={boton}>
-            <Icono d={ICON.nuevaPestana} className="h-4 w-4" />
+            <Icono name={ICON.nuevaPestana} className="h-4 w-4" />
             <span className="max-sm:sr-only">Abrir en otra pestaña</span>
           </a>
           <a href={`${src}?descargar=1`} className={boton}>
-            <Icono d={ICON.descargar} className="h-4 w-4" />
+            <Icono name={ICON.descargar} className="h-4 w-4" />
             <span className="max-sm:sr-only">Descargar</span>
           </a>
         </div>

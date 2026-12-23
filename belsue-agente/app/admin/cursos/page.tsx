@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import AdminTabs from "@/components/admin/AdminTabs";
 import type { CourseSummary } from "@/types";
+import Icon from "@/components/ui/Icon";
 
 /** Los cursos son formación interna: viven en el portal de procedimientos. */
 const SCOPE = "procedimientos";
@@ -108,9 +109,7 @@ export default function AdminCursosPage() {
             onClick={() => setCreating(true)}
             className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-belsue px-4 py-2 text-sm font-medium text-white transition hover:bg-belsue-700"
           >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
+            <Icon name="plus" className="h-4 w-4" />
             Nuevo curso
           </button>
         )}
