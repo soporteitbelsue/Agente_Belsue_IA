@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/authOptions";
 import PortalLogo from "@/components/PortalLogo";
+import { APPS_ICON, APPS_PATH, appsFor } from "@/lib/apps";
 import { SCOPE_LIST, type AgentScope } from "@/lib/scopes";
 
 /**
@@ -120,6 +121,7 @@ export default async function HomePage() {
 
   const isAdmin = session.user.role === "admin";
   const firstName = session.user.name?.trim().split(/\s+/)[0];
+  const apps = appsFor(session.user.role);
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -136,7 +138,7 @@ export default async function HomePage() {
         </div>
 
         <div
-          className={`grid gap-5 sm:grid-cols-2 ${isAdmin ? "lg:grid-cols-3" : "lg:mx-auto lg:max-w-3xl"}`}
+          className={`grid gap-5 sm:grid-cols-2 ${isAdmin ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}
         >
           {SCOPE_LIST.map((portal, i) => (
             <PortalCard
@@ -155,9 +157,24 @@ export default async function HomePage() {
             />
           ))}
 
+          <PortalCard
+            index={SCOPE_LIST.length + 1}
+            href={APPS_PATH}
+            title="Apps"
+            description="Herramientas para el día a día, en nuestro servidor y sin pasar por el asistente."
+            highlights={apps.map((app) => app.title)}
+            icon={
+              <span className="glow-ring flex h-14 w-14 items-center justify-center rounded-2xl bg-[#fff] text-belsue">
+                <svg className="h-8 w-8" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor" aria-hidden>
+                  <path strokeLinecap="round" strokeLinejoin="round" d={APPS_ICON} />
+                </svg>
+              </span>
+            }
+          />
+
           {isAdmin && (
             <PortalCard
-              index={SCOPE_LIST.length + 1}
+              index={SCOPE_LIST.length + 2}
               href="/admin"
               title="Administración"
               description="Documentos de ambos portales, usuarios y métricas de uso."
