@@ -88,3 +88,24 @@ export async function removeFile(path: string): Promise<void> {
     console.error(`[storage] No se pudo borrar ${path}:`, error.message);
   }
 }
+
+/** Sube un archivo a Storage desde el servidor. No sobrescribe: la ruta debe ser nueva. */
+export async function uploadFile(path: string, data: Buffer, contentType: string): Promise<void> {
+  const supabase = supabaseServer();
+  const { error } = await supabase.storage
+    .from(DOCUMENTS_BUCKET)
+    .upload(path, data, { contentType, upsert: false });
+  if (error) throw new Error(error.message);
+}
+
+/** Elimina varios archivos de Storage (best-effort, por tandas). */
+export async function removeFiles(paths: readonly string[]): Promise<void> {
+  const supabase = supabaseServer();
+  for (let i = 0; i < paths.length; i += 100) {
+    const batch = paths.slice(i, i + 100);
+    const { error } = await supabase.storage.from(DOCUMENTS_BUCKET).remove(batch);
+    if (error) {
+      console.error(`[storage] No se pudieron borrar ${batch.length} archivos:`, error.message);
+    }
+  }
+}

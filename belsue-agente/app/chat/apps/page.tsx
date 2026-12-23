@@ -1,10 +1,14 @@
 import Link from "next/link";
-import { APPS } from "@/lib/apps";
+import { getServerSession } from "next-auth";
+import { appsFor } from "@/lib/apps";
+import { authOptions } from "@/lib/authOptions";
 
 export const metadata = { title: "Apps · El Formador" };
 
 /** Pantalla de Apps de El Formador: una tarjeta por herramienta. */
-export default function AppsPage() {
+export default async function AppsPage() {
+  const session = await getServerSession(authOptions);
+  const apps = appsFor(session?.user?.role);
   return (
     <div className="overflow-y-auto">
       <div className="mx-auto w-full max-w-5xl space-y-5 px-4 py-6 sm:px-6">
@@ -23,7 +27,7 @@ export default function AppsPage() {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {APPS.map((app) => (
+          {apps.map((app) => (
             <Link
               key={app.id}
               href={app.href}
@@ -38,6 +42,11 @@ export default function AppsPage() {
                 <span className="block font-semibold text-gray-800 group-hover:text-belsue">
                   {app.title}
                 </span>
+                {app.adminOnly && (
+                  <span className="mt-1 inline-block rounded-full bg-belsue-50 px-2 py-0.5 text-xs font-medium text-belsue">
+                    Solo administración
+                  </span>
+                )}
                 <span className="mt-1 block text-sm text-gray-500">{app.description}</span>
               </span>
             </Link>
