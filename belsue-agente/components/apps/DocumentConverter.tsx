@@ -2,8 +2,43 @@
 
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
 import type { ConversionGroup, ConversionOption, ConversionSummary } from "@/lib/conversions/types";
-import Icon from "@/components/ui/Icon";
+import Icon, { TONE_TILE, type IconName, type IconTone } from "@/components/ui/Icon";
 import PageOrganizer, { ordenDe, type Pagina } from "./PageOrganizer";
+
+/** Icono y color de cada herramienta en el menú y en la cabecera del panel. */
+const ASPECTO: Record<string, { icon: IconName; tone: IconTone }> = {
+  "pdf-a-jpg": { icon: "file-jpg", tone: "imagen" },
+  "imagenes-a-pdf": { icon: "file-pdf", tone: "pdf" },
+  "csv-a-excel": { icon: "file-xls", tone: "excel" },
+  "excel-a-csv": { icon: "file-csv", tone: "html" },
+  "excel-a-pdf": { icon: "file-pdf", tone: "granate" },
+  "pdf-a-excel": { icon: "file-xls", tone: "excel" },
+  "unir-pdf": { icon: "arrows-merge", tone: "azul" },
+  "dividir-pdf": { icon: "scissors", tone: "violeta" },
+  "organizar-paginas": { icon: "cards", tone: "ambar" },
+  "comprimir-pdf": { icon: "arrows-in", tone: "html" },
+  "proteger-pdf": { icon: "shield-check", tone: "granate" },
+  "quitar-contrasena": { icon: "lock-open", tone: "carpeta" },
+  ocr: { icon: "scan", tone: "azul" },
+};
+
+function aspecto(id: string) {
+  return ASPECTO[id] ?? { icon: "file-text" as IconName, tone: "current" as IconTone };
+}
+
+/** Ficha cuadrada de color con el icono de una herramienta. */
+function Ficha({ id, grande = false }: { id: string; grande?: boolean }) {
+  const { icon, tone } = aspecto(id);
+  return (
+    <span
+      className={`flex shrink-0 items-center justify-center ${TONE_TILE[tone]} ${
+        grande ? "h-12 w-12 rounded-xl" : "h-8 w-8 rounded-lg"
+      }`}
+    >
+      <Icon name={icon} tone={tone} className={grande ? "h-7 w-7" : "h-[18px] w-[18px]"} />
+    </span>
+  );
+}
 
 type Estado =
   | { tipo: "inicial" }
@@ -114,6 +149,15 @@ const BOTON_FILA =
 
 const CAMPO =
   "h-11 min-w-0 flex-1 rounded-lg border px-3 text-base focus:border-belsue focus:outline-none sm:text-sm";
+
+/** Número de paso, en un círculo. */
+function Paso({ n }: { n: number }) {
+  return (
+    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-belsue text-[11px] font-bold text-white" aria-hidden>
+      {n}
+    </span>
+  );
+}
 
 function Spinner() {
   return (
@@ -389,33 +433,38 @@ export default function DocumentConverter({
   }
 
   const opcionesVisibles = conversion.options.filter((o) => visible(o, values) && o.type !== "paginas");
-  const pasoOpciones = opcionesVisibles.length > 0 || (conPaginas && !!primerArchivo);
   const comprimir = conversion.id === "comprimir-pdf";
 
   return (
     <>
-      <div className="space-y-6">
-        {/* 1. Tipo de conversión, por apartados */}
-        <fieldset className="space-y-4">
-          <legend className="mb-2 text-sm font-semibold text-gray-700">1. ¿Qué quieres hacer?</legend>
+      <div className="grid items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)]">
+        {/* Menú de herramientas, por apartados */}
+        <fieldset className="rounded-xl border border-gray-200 bg-white p-2 lg:sticky lg:top-4">
+          <legend className="sr-only">¿Qué quieres hacer?</legend>
           {GRUPOS.map((g) => {
             const del = conversions.filter((c) => c.group === g.id);
             if (del.length === 0) return null;
             return (
-              <div key={g.id}>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">{g.titulo}</p>
-                <div className="grid gap-2 sm:grid-cols-2">
+              <div key={g.id} className="pb-1">
+                <p className="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+                  {g.titulo}
+                </p>
+                <div className="grid grid-cols-2 gap-0.5 sm:grid-cols-3 lg:grid-cols-1">
                   {del.map((c) => {
                     const activa = c.id === conversion.id;
                     return (
                       <label
                         key={c.id}
-                        className={`flex cursor-pointer gap-3 rounded-lg border px-3.5 py-3 transition ${
+                        title={c.description}
+                        className={`relative flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1 text-sm transition [&:has(:focus-visible)]:ring-2 [&:has(:focus-visible)]:ring-belsue/40 ${
                           activa
-                            ? "border-belsue bg-belsue/5 ring-1 ring-belsue"
-                            : "border-gray-200 bg-white hover:border-belsue/40"
+                            ? "bg-belsue-50 font-semibold text-belsue"
+                            : "font-medium text-gray-700 hover:bg-gray-50"
                         } ${ocupado ? "cursor-not-allowed opacity-60" : ""}`}
                       >
+                        {activa && (
+                          <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-belsue" aria-hidden />
+                        )}
                         <input
                           type="radio"
                           name="conversion"
@@ -423,12 +472,10 @@ export default function DocumentConverter({
                           checked={activa}
                           disabled={ocupado}
                           onChange={() => cambiarConversion(c.id)}
-                          className="mt-1 accent-[rgb(var(--belsue))]"
+                          className="sr-only"
                         />
-                        <span>
-                          <span className="block font-semibold text-gray-800">{c.title}</span>
-                          <span className="block text-sm leading-snug text-gray-500">{c.description}</span>
-                        </span>
+                        <Ficha id={c.id} />
+                        <span className="min-w-0 flex-1 leading-tight lg:truncate">{c.title}</span>
                       </label>
                     );
                   })}
@@ -438,195 +485,228 @@ export default function DocumentConverter({
           })}
         </fieldset>
 
-        {/* 2. Archivos */}
-        <div>
-          <p className="mb-2 text-sm font-semibold text-gray-700">
-            2. {varios ? "Elige los archivos" : "Elige el archivo"}
-          </p>
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              if (!ocupado) setArrastrando(true);
-            }}
-            onDragLeave={() => setArrastrando(false)}
-            onDrop={onDrop}
-            onClick={() => !ocupado && inputRef.current?.click()}
-            onKeyDown={(e) => {
-              if ((e.key === "Enter" || e.key === " ") && !ocupado) {
-                e.preventDefault();
-                inputRef.current?.click();
-              }
-            }}
-            role="button"
-            tabIndex={0}
-            aria-label={varios ? "Añadir archivos" : "Elegir archivo"}
-            className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 text-center transition ${
-              (varios && archivos.length > 0) || (!varios && primerArchivo) ? "py-5" : "py-10"
-            } ${
-              arrastrando
-                ? "border-belsue bg-belsue/5"
-                : "border-gray-300 bg-white hover:border-belsue/50 hover:bg-gray-50"
-            } ${ocupado ? "cursor-wait opacity-60" : ""}`}
-          >
-            <Icon name="upload-simple" className="h-8 w-8 text-belsue" />
-            {!varios && primerArchivo ? (
-              <p className="text-sm text-gray-700">
-                <span className="font-semibold [overflow-wrap:anywhere]">{primerArchivo.file.name}</span>{" "}
-                <span className="text-gray-400">({formatSize(primerArchivo.file.size)})</span>
-                <span className="mt-1 block text-xs text-gray-500">Pulsa para cambiar de archivo</span>
-              </p>
-            ) : (
-              <p className="text-sm text-gray-600">
-                {varios && archivos.length > 0 ? "Añade más: arrastra aquí o " : "Arrastra aquí o "}
-                <span className="font-semibold text-belsue">
-                  pulsa para {varios ? "elegirlos" : "elegirlo"}
-                </span>
-              </p>
-            )}
-            <input
-              ref={inputRef}
-              type="file"
-              accept={conversion.accept}
-              multiple={varios}
-              className="hidden"
-              onChange={(e) => anadir(e.target.files)}
-            />
+        {/* Panel de trabajo de la herramienta elegida */}
+        <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm" aria-labelledby="titulo-herramienta">
+          <div className="flex items-center gap-4 border-b border-gray-100 px-5 py-4">
+            <Ficha id={conversion.id} grande />
+            <div className="min-w-0">
+              <h2 id="titulo-herramienta" className="text-lg font-bold text-gray-900">{conversion.title}</h2>
+              <p className="text-sm text-gray-500">{conversion.description}</p>
+            </div>
           </div>
-          <p className="mt-2 text-xs text-gray-500">{conversion.hint}</p>
 
-          {/* Lista ordenable: el orden es el del resultado. */}
-          {varios && archivos.length > 0 && (
-            <ol className="mt-3 divide-y divide-gray-100 overflow-hidden rounded-lg border border-gray-200 bg-white">
-              {archivos.map((a, i) => (
-                <li key={a.id} className="flex items-center gap-2 py-1 pl-3 pr-1">
-                  <span className="w-6 shrink-0 text-sm font-semibold text-belsue">{i + 1}</span>
-                  <span className="min-w-0 flex-1 text-sm text-gray-800">
-                    <span className="block truncate" title={a.file.name}>{a.file.name}</span>
-                    <span className="block text-xs text-gray-400">{formatSize(a.file.size)}</span>
-                  </span>
-                  <button type="button" onClick={() => mover(i, -1)} disabled={i === 0 || ocupado} aria-label={`Subir ${a.file.name}`} title="Subir" className={BOTON_FILA}>
-                    <Icon name="caret-up" />
-                  </button>
-                  <button type="button" onClick={() => mover(i, 1)} disabled={i === archivos.length - 1 || ocupado} aria-label={`Bajar ${a.file.name}`} title="Bajar" className={BOTON_FILA}>
-                    <Icon name="caret-down" />
-                  </button>
-                  <button type="button" onClick={() => quitar(a.id)} disabled={ocupado} aria-label={`Quitar ${a.file.name}`} title="Quitar" className={`${BOTON_FILA} hover:!text-red-700`}>
-                    <Icon name="x" />
-                  </button>
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
-
-        {/* 3. Opciones de la conversión */}
-        {pasoOpciones && (
-          <div className="space-y-3">
-            <p className="text-sm font-semibold text-gray-700">3. {conPaginas ? "Ordena las páginas" : "Opciones"}</p>
-
-            {conPaginas && primerArchivo && (
-              <div>
-                {miniaturas.tipo === "cargando" && (
-                  <p className="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-6 text-sm text-gray-600">
-                    <Spinner /> Preparando las páginas…
+          <div className={`grid gap-5 p-5 ${opcionesVisibles.length > 0 ? "xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : ""}`}>
+            {/* Archivos */}
+            <div className="min-w-0">
+              <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-gray-800">
+                <Paso n={1} /> {varios ? "Elige los archivos" : "Elige el archivo"}
+              </p>
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (!ocupado) setArrastrando(true);
+                }}
+                onDragLeave={() => setArrastrando(false)}
+                onDrop={onDrop}
+                onClick={() => !ocupado && inputRef.current?.click()}
+                onKeyDown={(e) => {
+                  if ((e.key === "Enter" || e.key === " ") && !ocupado) {
+                    e.preventDefault();
+                    inputRef.current?.click();
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+                aria-label={varios ? "Añadir archivos" : "Elegir archivo"}
+                className={`flex cursor-pointer items-center gap-4 rounded-xl border-2 border-dashed px-5 transition ${
+                  archivos.length > 0 ? "py-3" : "py-9"
+                } ${
+                  arrastrando
+                    ? "border-belsue bg-belsue-50"
+                    : "border-gray-200 bg-gray-50/60 hover:border-belsue/50 hover:bg-belsue-50/40"
+                } ${ocupado ? "cursor-wait opacity-60" : ""}`}
+              >
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-belsue shadow-sm">
+                  <Icon name="upload-simple" className="h-6 w-6" />
+                </span>
+                {!varios && primerArchivo ? (
+                  <p className="min-w-0 text-sm text-gray-700">
+                    <span className="font-semibold [overflow-wrap:anywhere]">{primerArchivo.file.name}</span>{" "}
+                    <span className="text-gray-400">({formatSize(primerArchivo.file.size)})</span>
+                    <span className="block text-xs text-gray-500">Pulsa o arrastra otro para cambiarlo</span>
+                  </p>
+                ) : (
+                  <p className="text-sm text-gray-600">
+                    <span className="block font-semibold text-gray-800">
+                      {varios && archivos.length > 0 ? "Añade más archivos" : "Arrastra aquí"}
+                    </span>
+                    o <span className="font-semibold text-belsue">pulsa para {varios ? "elegirlos" : "elegirlo"}</span>
                   </p>
                 )}
-                {miniaturas.tipo === "error" && (
-                  <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{miniaturas.mensaje}</p>
-                )}
-                {miniaturas.tipo === "nada" && (
-                  <p className="text-sm text-gray-500">Escribe la contraseña del PDF para ver sus páginas.</p>
-                )}
-                {miniaturas.tipo === "listas" && (
-                  <PageOrganizer
-                    paginas={miniaturas.paginas}
-                    disabled={ocupado}
-                    onChange={(paginas) => setMiniaturas({ tipo: "listas", paginas })}
-                  />
-                )}
-                {conversion.options.find((o) => o.type === "paginas")?.help && miniaturas.tipo === "listas" && (
-                  <p className="mt-2 text-xs text-gray-500">{conversion.options.find((o) => o.type === "paginas")?.help}</p>
-                )}
+                <input
+                  ref={inputRef}
+                  type="file"
+                  accept={conversion.accept}
+                  multiple={varios}
+                  className="hidden"
+                  onChange={(e) => anadir(e.target.files)}
+                />
+              </div>
+              <p className="mt-2 flex items-start gap-1.5 text-xs text-gray-500">
+                <Icon name="info" className="mt-px h-4 w-4 shrink-0 text-gray-400" />
+                {conversion.hint}
+              </p>
+
+              {/* Lista ordenable: el orden es el del resultado. */}
+              {varios && archivos.length > 0 && (
+                <ol className="mt-3 max-h-72 divide-y divide-gray-100 overflow-y-auto rounded-lg border border-gray-200 bg-white">
+                  {archivos.map((a, i) => (
+                    <li key={a.id} className="flex items-center gap-2 py-1 pl-3 pr-1">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-belsue-50 text-xs font-semibold text-belsue">
+                        {i + 1}
+                      </span>
+                      <span className="min-w-0 flex-1 text-sm text-gray-800">
+                        <span className="block truncate" title={a.file.name}>{a.file.name}</span>
+                        <span className="block text-xs text-gray-400">{formatSize(a.file.size)}</span>
+                      </span>
+                      <button type="button" onClick={() => mover(i, -1)} disabled={i === 0 || ocupado} aria-label={`Subir ${a.file.name}`} title="Subir" className={BOTON_FILA}>
+                        <Icon name="caret-up" />
+                      </button>
+                      <button type="button" onClick={() => mover(i, 1)} disabled={i === archivos.length - 1 || ocupado} aria-label={`Bajar ${a.file.name}`} title="Bajar" className={BOTON_FILA}>
+                        <Icon name="caret-down" />
+                      </button>
+                      <button type="button" onClick={() => quitar(a.id)} disabled={ocupado} aria-label={`Quitar ${a.file.name}`} title="Quitar" className={`${BOTON_FILA} hover:!text-red-700`}>
+                        <Icon name="x" />
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+
+            {/* Opciones de la conversión */}
+            {opcionesVisibles.length > 0 && (
+              <div className="min-w-0 space-y-3">
+                <p className="flex items-center gap-2 text-sm font-semibold text-gray-800">
+                  <Paso n={2} /> Opciones
+                </p>
+                {opcionesVisibles.map((o) => (
+                  <label key={o.name} className="block">
+                    <span className="mb-1 block text-sm font-medium text-gray-700">{o.label}</span>
+                    {o.type === "select" ? (
+                      <select
+                        value={values[o.name] ?? ""}
+                        disabled={ocupado}
+                        onChange={(e) => setValues((v) => ({ ...v, [o.name]: e.target.value }))}
+                        className="h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-base focus:border-belsue focus:outline-none sm:text-sm"
+                      >
+                        {o.choices?.map((ch) => (
+                          <option key={ch.value} value={ch.value}>
+                            {ch.label}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        type="text"
+                        value={values[o.name] ?? ""}
+                        placeholder={o.placeholder}
+                        disabled={ocupado}
+                        onChange={(e) => setValues((v) => ({ ...v, [o.name]: e.target.value }))}
+                        className="h-11 w-full rounded-lg border border-gray-300 px-3 text-base focus:border-belsue focus:outline-none sm:text-sm"
+                      />
+                    )}
+                    {o.help && <span className="mt-1 block text-xs text-gray-500">{o.help}</span>}
+                  </label>
+                ))}
               </div>
             )}
-
-            {opcionesVisibles.map((o) => (
-              <label key={o.name} className="block">
-                <span className="mb-1 block text-sm font-medium text-gray-700">{o.label}</span>
-                {o.type === "select" ? (
-                  <select
-                    value={values[o.name] ?? ""}
-                    disabled={ocupado}
-                    onChange={(e) => setValues((v) => ({ ...v, [o.name]: e.target.value }))}
-                    className="h-11 w-full rounded-lg border border-gray-300 px-3 text-base focus:border-belsue focus:outline-none sm:max-w-xl sm:text-sm"
-                  >
-                    {o.choices?.map((ch) => (
-                      <option key={ch.value} value={ch.value}>
-                        {ch.label}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <input
-                    type="text"
-                    value={values[o.name] ?? ""}
-                    placeholder={o.placeholder}
-                    disabled={ocupado}
-                    onChange={(e) => setValues((v) => ({ ...v, [o.name]: e.target.value }))}
-                    className="h-11 w-full rounded-lg border border-gray-300 px-3 text-base focus:border-belsue focus:outline-none sm:max-w-md sm:text-sm"
-                  />
-                )}
-                {o.help && <span className="mt-1 block text-xs text-gray-500">{o.help}</span>}
-              </label>
-            ))}
           </div>
-        )}
 
-        {/* Convertir */}
-        <div className="space-y-3">
-          <button
-            type="button"
-            onClick={pulsarConvertir}
-            disabled={archivos.length === 0 || ocupado || !!aviso || esperandoMiniaturas}
-            className="inline-flex items-center gap-2 rounded-lg bg-belsue px-5 py-2.5 text-sm font-medium text-white transition hover:bg-belsue-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {ocupado && <Spinner />}
-            {ocupado ? (conversion.slow ? "Leyendo…" : "Convirtiendo…") : "Convertir y descargar"}
-          </button>
+          {/* Páginas del PDF (Ordenar o quitar páginas): a todo el ancho */}
+          {conPaginas && primerArchivo && (
+            <div className="border-t border-gray-100 px-5 py-4">
+              <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-800">
+                <Paso n={2} /> Ordena las páginas
+              </p>
+              {miniaturas.tipo === "cargando" && (
+                <p className="flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-4 py-6 text-sm text-gray-600">
+                  <Spinner /> Preparando las páginas…
+                </p>
+              )}
+              {miniaturas.tipo === "error" && (
+                <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{miniaturas.mensaje}</p>
+              )}
+              {miniaturas.tipo === "nada" && (
+                <p className="text-sm text-gray-500">Escribe la contraseña del PDF para ver sus páginas.</p>
+              )}
+              {miniaturas.tipo === "listas" && (
+                <PageOrganizer
+                  paginas={miniaturas.paginas}
+                  disabled={ocupado}
+                  onChange={(paginas) => setMiniaturas({ tipo: "listas", paginas })}
+                />
+              )}
+              {conversion.options.find((o) => o.type === "paginas")?.help && miniaturas.tipo === "listas" && (
+                <p className="mt-2 text-xs text-gray-500">{conversion.options.find((o) => o.type === "paginas")?.help}</p>
+              )}
+            </div>
+          )}
 
-          <div aria-live="polite">
-            {ocupado && conversion.slow && (
-              <p className="text-sm text-gray-500">
-                Puede tardar un poco: unos segundos por página. No cierres esta pestaña.
-              </p>
-            )}
-            {aviso && !ocupado && (
-              <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                {aviso}
-              </p>
-            )}
-            {!aviso && estado.tipo === "error" && (
-              <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-                {estado.mensaje}
-              </p>
-            )}
-            {estado.tipo === "hecho" && (
-              <p className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
-                Listo. Se ha descargado <span className="font-semibold">{estado.nombre}</span>
-                {comprimir && estado.antes > 0 ? (
-                  <>
-                    : pasa de {formatSize(estado.antes)} a{" "}
-                    <span className="font-semibold">{formatSize(estado.tamano)}</span> (
-                    {Math.round((1 - estado.tamano / estado.antes) * 100)} % menos).
-                  </>
-                ) : (
-                  <> ({formatSize(estado.tamano)}).</>
-                )}{" "}
-                Los archivos ya se han borrado del servidor.
-              </p>
-            )}
+          {/* Convertir */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-gray-100 bg-gray-50/70 px-5 py-4">
+            <button
+              type="button"
+              onClick={pulsarConvertir}
+              disabled={archivos.length === 0 || ocupado || !!aviso || esperandoMiniaturas}
+              className="inline-flex items-center gap-2 rounded-lg bg-belsue px-5 py-2.5 text-sm font-medium text-white transition hover:bg-belsue-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {ocupado ? <Spinner /> : <Icon name="download-simple" className="h-4 w-4" />}
+              {ocupado ? (conversion.slow ? "Leyendo…" : "Convirtiendo…") : "Convertir y descargar"}
+            </button>
+
+            <div aria-live="polite" className="min-w-0 flex-1 basis-64">
+              {ocupado && conversion.slow && (
+                <p className="text-sm text-gray-500">
+                  Puede tardar un poco: unos segundos por página. No cierres esta pestaña.
+                </p>
+              )}
+              {!ocupado && archivos.length === 0 && estado.tipo === "inicial" && (
+                <p className="text-sm text-gray-400">Elige {varios ? "los archivos" : "un archivo"} para empezar.</p>
+              )}
+              {aviso && !ocupado && (
+                <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                  <Icon name="warning-circle" tone="ambar" className="h-5 w-5 shrink-0" />
+                  {aviso}
+                </p>
+              )}
+              {!aviso && estado.tipo === "error" && (
+                <p className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                  <Icon name="warning-circle" tone="peligro" className="h-5 w-5 shrink-0" />
+                  {estado.mensaje}
+                </p>
+              )}
+              {estado.tipo === "hecho" && (
+                <p className="flex items-start gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
+                  <Icon name="check-circle" tone="imagen" className="h-5 w-5 shrink-0" />
+                  <span>
+                    Listo. Se ha descargado <span className="font-semibold">{estado.nombre}</span>
+                    {comprimir && estado.antes > 0 ? (
+                      <>
+                        : pasa de {formatSize(estado.antes)} a{" "}
+                        <span className="font-semibold">{formatSize(estado.tamano)}</span> (
+                        {Math.round((1 - estado.tamano / estado.antes) * 100)} % menos).
+                      </>
+                    ) : (
+                      <> ({formatSize(estado.tamano)}).</>
+                    )}{" "}
+                    Los archivos ya se han borrado del servidor.
+                  </span>
+                </p>
+              )}
+            </div>
           </div>
-        </div>
+        </section>
       </div>
 
       {/* Ventana de la contraseña del PDF: solo aparece si el PDF la pide. */}
