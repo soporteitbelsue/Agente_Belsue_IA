@@ -6,6 +6,7 @@ import Link from "next/link";
  */
 const TABS = [
   { href: "/admin", label: "Conocimiento" },
+  { href: "/admin/carpetas", label: "Carpetas" },
   { href: "/admin/categorias", label: "Categorías" },
   { href: "/admin/cursos", label: "Cursos" },
   { href: "/admin/formacion", label: "Formación" },

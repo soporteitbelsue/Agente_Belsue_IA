@@ -5,6 +5,7 @@ import { requireDocumentManager } from "@/lib/auth";
 import { removeFile, downloadFile } from "@/lib/storage";
 import { processAndStoreBuffer } from "@/lib/embeddings";
 import { AGENT_SCOPES, parseScopes, primaryScope } from "@/lib/scopes";
+import { resolveFolder } from "@/lib/foldersServer";
 
 export const runtime = "nodejs";
 // Editar metadatos reindexa el documento (la cabecera va fusionada con el
@@ -42,7 +43,7 @@ export async function PATCH(
 
   const { data: current, error: currentError } = await supabase
     .from("documents")
-    .select("scopes")
+    .select("scopes, company")
     .eq("id", params.id)
     .maybeSingle();
   if (currentError) {
@@ -72,7 +73,17 @@ export async function PATCH(
   const fields: Record<string, unknown> = {};
   if (body.name !== undefined) fields.name = body.name;
   if (body.description !== undefined) fields.description = body.description || null;
-  if (body.company !== undefined) fields.company = body.company || null;
+  if (body.company !== undefined) {
+    const folder = await resolveFolder(
+      body.company,
+      primaryScope(parseScopes(body.scopes ?? current.scopes)),
+      current.company,
+    );
+    if ("error" in folder) {
+      return NextResponse.json({ error: folder.error }, { status: 400 });
+    }
+    fields.company = folder.name;
+  }
   if (body.category !== undefined) fields.category = body.category;
   // Permite mover un documento de portal, o ponerlo en los dos.
   if (body.scopes !== undefined) {

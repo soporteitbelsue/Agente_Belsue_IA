@@ -3,13 +3,14 @@
 import { useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase";
 import ScopePicker from "@/components/admin/ScopePicker";
+import FolderSelect, { useFolders } from "@/components/admin/FolderSelect";
 import {
   DEFAULT_SCOPE,
   primaryScope,
-  scopeConfig,
   type AgentScope,
 } from "@/lib/scopes";
 import { useAllCategories } from "@/components/CategoriesProvider";
+import { findFolder } from "@/lib/folders";
 import Icon from "@/components/ui/Icon";
 
 // Debe coincidir con DOCUMENTS_BUCKET de lib/storage.ts.
@@ -45,13 +46,16 @@ function getExt(filename: string): string {
  */
 export default function UploadForm({
   scope = DEFAULT_SCOPE,
+  folder = "",
 }: {
   scope?: AgentScope;
+  /** Carpeta ya elegida, si se abre desde dentro de una. */
+  folder?: string;
 } = {}) {
   const [file, setFile] = useState<File | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [company, setCompany] = useState("");
+  const [company, setCompany] = useState(folder);
   const [docScopes, setDocScopes] = useState<AgentScope[]>([scope]);
   const [category, setCategory] = useState("general");
 
@@ -63,12 +67,21 @@ export default function UploadForm({
 
   // Las categorías son las del portal principal: son taxonomías distintas
   // (ramos frente a áreas de la oficina) y hay que elegir una.
-  const config = scopeConfig(primaryScope(docScopes));
   const allCategories = useAllCategories();
   const categories = allCategories[primaryScope(docScopes)];
 
+  const {
+    folders,
+    loading: foldersLoading,
+    error: foldersError,
+  } = useFolders();
+
   function changeScopes(next: AgentScope[]) {
     setDocScopes(next);
+    // Cada portal tiene sus carpetas: si la elegida no está, se vuelve a elegir.
+    if (primaryScope(next) !== primaryScope(docScopes)) {
+      setCompany(findFolder(folders[primaryScope(next)], company)?.name ?? "");
+    }
     const stillValid = allCategories[primaryScope(next)].some(
       (c) => c.value === category,
     );
@@ -107,7 +120,7 @@ export default function UploadForm({
     setFile(null);
     setName("");
     setDescription("");
-    setCompany("");
+    setCompany(folder);
     setDocScopes([scope]);
     setCategory("general");
     setStatus("idle");
@@ -275,18 +288,14 @@ export default function UploadForm({
           />
         </div>
 
-        <label className="text-sm">
-          <span className="mb-1 block font-medium text-gray-600">
-            {config.secondaryField.label}
-          </span>
-          <input
-            value={company}
-            onChange={(e) => setCompany(e.target.value)}
-            placeholder={config.secondaryField.placeholder}
-            disabled={busy}
-            className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-belsue focus:outline-none focus:ring-1 focus:ring-belsue"
-          />
-        </label>
+        <FolderSelect
+          value={company}
+          onChange={setCompany}
+          folders={folders[primaryScope(docScopes)]}
+          loading={foldersLoading}
+          error={foldersError}
+          disabled={busy}
+        />
 
         <label className="text-sm">
           <span className="mb-1 block font-medium text-gray-600">

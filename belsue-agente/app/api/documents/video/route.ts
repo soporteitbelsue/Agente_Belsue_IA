@@ -5,6 +5,7 @@ import { getSessionUserId } from "@/lib/conversations";
 import { processAndStoreText } from "@/lib/embeddings";
 import { parseVideoUrl } from "@/lib/video";
 import { AGENT_SCOPES, DEFAULT_SCOPE, parseScopes, primaryScope } from "@/lib/scopes";
+import { resolveFolder } from "@/lib/foldersServer";
 
 export const runtime = "nodejs";
 
@@ -62,6 +63,10 @@ export async function POST(req: NextRequest) {
   }
 
   const scopes = parseScopes(body.scopes ?? [body.scope]);
+  const folder = await resolveFolder(body.company, primaryScope(scopes));
+  if ("error" in folder) {
+    return NextResponse.json({ error: folder.error }, { status: 400 });
+  }
   const supabase = supabaseServer();
 
   const { data, error } = await supabase
@@ -75,7 +80,7 @@ export async function POST(req: NextRequest) {
       file_type: "video",
       file_size: 0,
       category: body.category ?? "general",
-      company: body.company ?? null,
+      company: folder.name,
       scopes,
       scope: primaryScope(scopes),
       content: body.description,

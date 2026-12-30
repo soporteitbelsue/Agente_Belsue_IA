@@ -16,6 +16,8 @@ import {
   useCategoryLookup,
 } from "@/components/CategoriesProvider";
 import Icon from "@/components/ui/Icon";
+import { useFolders } from "@/components/admin/FolderSelect";
+import { folderKey as nameKey } from "@/lib/folders";
 
 /** Nota o documento: en esta pantalla se tratan igual. */
 interface Item {
@@ -62,10 +64,9 @@ function formatBytes(bytes: number): string {
 }
 
 /**
- * Carpetas del panel. Agrupan por la compañía (o el área, en procedimientos)
- * que se escribe a mano en cada documento y nota: el campo ya existía, esto
- * solo lo pinta como carpeta. Es organización visual nuestra — el agente sigue
- * viendo el mismo conocimiento y no se entera de las carpetas.
+ * Carpetas del panel. La lista la fija administración (/admin/carpetas) y se
+ * ven todas, también las vacías. El nombre de la carpeta va grabado en el campo
+ * `company` de cada documento y nota.
  */
 const NO_FOLDER = "__sin_asignar__";
 
@@ -76,10 +77,8 @@ interface Folder {
   notes: number;
 }
 
-/** Clave de agrupado: sin espacios ni mayúsculas, para que "AXA" y "axa" caigan juntas. */
 function folderKey(item: Item): string {
-  const raw = (item.company ?? "").trim();
-  return raw ? raw.toLowerCase() : NO_FOLDER;
+  return nameKey(item.company) || NO_FOLDER;
 }
 
 function folderSummary(folder: Folder): string {
@@ -126,6 +125,14 @@ function ConocimientoContent() {
   const config = scopeConfig(scope);
   const categoryOptions = useCategoryFilterOptions(scope);
   const { label: categoryLabel, badge: categoryBadge } = useCategoryLookup();
+
+  const {
+    folders: allFolders,
+    loading: foldersLoading,
+    error: foldersError,
+    refresh: refreshFolders,
+  } = useFolders();
+  const scopeFolders = allFolders[scope];
 
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
@@ -174,10 +181,13 @@ function ConocimientoContent() {
 
   useEffect(() => {
     load();
-    const handler = () => load();
+    const handler = () => {
+      load();
+      refreshFolders();
+    };
     window.addEventListener("document-uploaded", handler);
     return () => window.removeEventListener("document-uploaded", handler);
-  }, [load]);
+  }, [load, refreshFolders]);
 
   useEffect(() => {
     setCategory("");
@@ -272,7 +282,14 @@ function ConocimientoContent() {
     : items;
 
   const folders = useMemo(() => {
-    const map = new Map<string, Folder>();
+    const map = new Map<string, Folder>(
+      scopeFolders.map((f) => {
+        const key = nameKey(f.name);
+        return [key, { key, label: f.name, docs: 0, notes: 0 }];
+      }),
+    );
+    // Lo que no encaja en ninguna sigue a la vista: lo que está sin asignar y
+    // lo compartido con el otro portal, que va en una carpeta de allí.
     for (const item of items) {
       const key = folderKey(item);
       const folder = map.get(key) ?? {
@@ -291,15 +308,15 @@ function ConocimientoContent() {
       if (b.key === NO_FOLDER) return -1;
       return a.label.localeCompare(b.label, "es");
     });
-  }, [items]);
+  }, [items, scopeFolders]);
 
   // Dentro de una carpeta se busca EN esa carpeta: si has entrado a Allianz a
   // propósito, escribir "hogar" no debería devolverte lo de Mapfre. En la
   // rejilla, donde no hay carpeta abierta, la búsqueda sí atraviesa todo.
   const searching = term.length > 0;
-  // Una carpeta que un filtro ha dejado vacía ya no aparece en `folders`, pero
-  // se sigue mostrando: expulsar de golpe al elegir "Vida" en la carpeta de
-  // una compañía que no tiene vida es desconcertante.
+  // Una carpeta que ya no está en `folders` (la han borrado, o un filtro ha
+  // vaciado "Sin asignar") se sigue mostrando: expulsar de golpe al elegir un
+  // filtro es desconcertante.
   const current = openFolder
     ? (folders.find((f) => f.key === openFolder.key) ?? {
         ...openFolder,
@@ -308,6 +325,7 @@ function ConocimientoContent() {
       })
     : null;
   const showFolders = !searching && !current;
+  const emptyLabel = category || type ? "nada con este filtro" : "vacía";
   const visible = current
     ? filtered.filter((i) => folderKey(i) === current.key)
     : searching
@@ -349,7 +367,7 @@ function ConocimientoContent() {
           placeholder={
             current
               ? `Buscar en ${current.label}…`
-              : "Buscar por título, contenido o compañía…"
+              : "Buscar por título, contenido o carpeta…"
           }
           className="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-belsue focus:outline-none"
         />
@@ -378,6 +396,7 @@ function ConocimientoContent() {
       </div>
 
       {error && <p className="text-sm text-red-500">{error}</p>}
+      {foldersError && <p className="text-sm text-red-500">{foldersError}</p>}
       {loading && <CardsSkeleton />}
 
       {!loading && current && (
@@ -396,7 +415,7 @@ function ConocimientoContent() {
               ? `${visible.length} ${
                   visible.length === 1 ? "resultado" : "resultados"
                 }`
-              : (folderSummary(current) || "nada con este filtro")}
+              : (folderSummary(current) || emptyLabel)}
           </span>
         </div>
       )}
@@ -407,7 +426,7 @@ function ConocimientoContent() {
         </p>
       )}
 
-      {!loading && showFolders && folders.length > 0 && (
+      {!loading && !foldersLoading && showFolders && folders.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {folders.map((folder) => (
             <button
@@ -427,7 +446,7 @@ function ConocimientoContent() {
                   {folder.label}
                 </span>
                 <span className="block text-xs text-gray-500">
-                  {folderSummary(folder)}
+                  {folderSummary(folder) || emptyLabel}
                 </span>
               </span>
             </button>
@@ -436,6 +455,7 @@ function ConocimientoContent() {
       )}
 
       {!loading &&
+        !foldersLoading &&
         (showFolders ? folders.length === 0 : visible.length === 0) && (
           <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-gray-300 py-16 text-center">
             <Icon name="book-open-text" className="mb-3 h-12 w-12 text-gray-300" />
@@ -492,7 +512,7 @@ function ConocimientoContent() {
             )}
 
             <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-gray-100 pt-2 text-xs text-gray-400">
-              {item.company && <span>🏢 {item.company}</span>}
+              {item.company && <span>📁 {item.company}</span>}
               <span>✍️ {item.author ?? "—"}</span>
               <span>{new Date(item.created_at).toLocaleDateString("es-ES")}</span>
               {item.file_type !== "nota" && (
@@ -581,6 +601,11 @@ function ConocimientoContent() {
       {adding && (
         <AddKnowledgeModal
           scope={scope}
+          folder={
+            current
+              ? scopeFolders.find((f) => nameKey(f.name) === current.key)?.name
+              : undefined
+          }
           onClose={() => setAdding(false)}
           onSaved={load}
         />

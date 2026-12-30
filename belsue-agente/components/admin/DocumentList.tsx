@@ -124,7 +124,7 @@ export default function DocumentList() {
     }
   }
 
-  // Debounce de 300ms para el filtro de compañía.
+  // Debounce de 300ms para el filtro de carpeta.
   useEffect(() => {
     const t = setTimeout(() => setCompanyFilter(companyInput.trim()), 300);
     return () => clearTimeout(t);
@@ -230,7 +230,7 @@ export default function DocumentList() {
           <input
             value={companyInput}
             onChange={(e) => setCompanyInput(e.target.value)}
-            placeholder="Filtrar por compañía…"
+            placeholder="Filtrar por carpeta…"
             className="rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-belsue focus:outline-none"
           />
         </div>
@@ -257,7 +257,7 @@ export default function DocumentList() {
               <tr>
                 <th className="py-2 pr-4 font-medium">Nombre</th>
                 <th className="py-2 pr-4 font-medium">Portal</th>
-                <th className="py-2 pr-4 font-medium">Compañía / Área</th>
+                <th className="py-2 pr-4 font-medium">Carpeta</th>
                 <th className="py-2 pr-4 font-medium">Categoría</th>
                 <th className="py-2 pr-4 font-medium">Tipo</th>
                 <th className="py-2 pr-4 font-medium">Tamaño</th>
@@ -355,7 +355,7 @@ export default function DocumentList() {
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt>Compañía / Área</dt>
+                  <dt>Carpeta</dt>
                   <dd>{doc.company ?? "—"}</dd>
                 </div>
                 <div className="flex justify-between">

@@ -77,9 +77,10 @@ export interface ScopeConfig {
   suggestions: string[];
   /**
    * La columna `company` de `documents` se reutiliza en procedimientos como
-   * "área/departamento": mismo campo, distinta etiqueta según el ámbito.
+   * "área/departamento": mismo campo, distinta etiqueta según el ámbito. Su
+   * valor es el nombre de la carpeta elegida (ver lib/folders.ts).
    */
-  secondaryField: { label: string; placeholder: string };
+  secondaryField: { label: string };
   /** Textos del formulario de notas. */
   note: {
     heading: string;
@@ -125,7 +126,6 @@ const SEGUROS: ScopeConfig = {
   suggestions: CHAT_SUGGESTIONS,
   secondaryField: {
     label: "Compañía aseguradora",
-    placeholder: "Ej: Mapfre, Allianz, AXA, Generali...",
   },
   note: {
     heading: "Añadir conocimiento (nota)",
@@ -153,7 +153,6 @@ const PROCEDIMIENTOS: ScopeConfig = {
   suggestions: CHAT_SUGGESTIONS,
   secondaryField: {
     label: "Área o responsable",
-    placeholder: "Ej: Recepción, Producción, Siniestros, Dirección...",
   },
   note: {
     heading: "Añadir procedimiento (nota)",

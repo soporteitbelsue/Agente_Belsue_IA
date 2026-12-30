@@ -14,6 +14,7 @@ import {
   primaryScope,
   scopeConfig,
 } from "@/lib/scopes";
+import { resolveFolder } from "@/lib/foldersServer";
 
 export const runtime = "nodejs";
 
@@ -137,8 +138,16 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { name, content, description, company, category } = parsed;
+  const { name, content, description, category } = parsed;
   const scopes = parseScopes(parsed.scopes ?? [parsed.scope]);
+  const folder = await resolveFolder(parsed.company, primaryScope(scopes));
+  if ("error" in folder) {
+    return NextResponse.json(
+      { success: false, error: folder.error },
+      { status: 400 },
+    );
+  }
+  const company = folder.name;
 
   const supabase = supabaseServer();
 
@@ -152,7 +161,7 @@ export async function POST(req: NextRequest) {
       file_type: "nota",
       file_size: Buffer.byteLength(content, "utf8"),
       category: category ?? null,
-      company: company ?? null,
+      company,
       scopes,
       // `scope` se mantiene con el portal principal por compatibilidad.
       scope: primaryScope(scopes),

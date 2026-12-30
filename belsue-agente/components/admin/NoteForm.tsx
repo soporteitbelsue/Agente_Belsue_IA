@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import ScopePicker from "@/components/admin/ScopePicker";
+import FolderSelect, { useFolders } from "@/components/admin/FolderSelect";
 import {
   DEFAULT_SCOPE,
   parseScopes,
@@ -10,6 +11,7 @@ import {
   type AgentScope,
 } from "@/lib/scopes";
 import { useAllCategories } from "@/components/CategoriesProvider";
+import { findFolder } from "@/lib/folders";
 import Icon from "@/components/ui/Icon";
 
 type Status = "idle" | "saving" | "success" | "error";
@@ -37,16 +39,19 @@ export default function NoteForm({
   onSaved,
   note,
   scope = DEFAULT_SCOPE,
+  folder = "",
 }: {
   embedded?: boolean;
   onSaved?: () => void;
   note?: EditableNote;
   scope?: AgentScope;
+  /** Carpeta ya elegida, si se abre desde dentro de una. */
+  folder?: string;
 } = {}) {
   const isEdit = !!note;
   const [name, setName] = useState(note?.name ?? "");
   const [content, setContent] = useState(note?.content ?? "");
-  const [company, setCompany] = useState(note?.company ?? "");
+  const [company, setCompany] = useState(note ? (note.company ?? "") : folder);
   const [noteScopes, setNoteScopes] = useState<AgentScope[]>(
     note?.scopes?.length ? parseScopes(note.scopes) : [scope],
   );
@@ -60,8 +65,18 @@ export default function NoteForm({
   const allCategories = useAllCategories();
   const categories = allCategories[primaryScope(noteScopes)];
 
+  const {
+    folders,
+    loading: foldersLoading,
+    error: foldersError,
+  } = useFolders();
+
   function changeScopes(next: AgentScope[]) {
     setNoteScopes(next);
+    // Cada portal tiene sus carpetas: si la elegida no está, se vuelve a elegir.
+    if (primaryScope(next) !== primaryScope(noteScopes)) {
+      setCompany(findFolder(folders[primaryScope(next)], company)?.name ?? "");
+    }
     const stillValid = allCategories[primaryScope(next)].some(
       (c) => c.value === category,
     );
@@ -71,7 +86,7 @@ export default function NoteForm({
   function resetForm() {
     setName("");
     setContent("");
-    setCompany("");
+    setCompany(folder);
     setCategory("general");
     setNoteScopes([scope]);
     setStatus("idle");
@@ -199,18 +214,15 @@ export default function NoteForm({
       </label>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="text-sm">
-          <span className="mb-1 block font-medium text-gray-600">
-            {config.secondaryField.label}
-          </span>
-          <input
-            value={company}
-            onChange={(e) => setCompany(e.target.value)}
-            placeholder={config.secondaryField.placeholder}
-            disabled={busy}
-            className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-belsue focus:outline-none focus:ring-1 focus:ring-belsue"
-          />
-        </label>
+        <FolderSelect
+          value={company}
+          onChange={setCompany}
+          folders={folders[primaryScope(noteScopes)]}
+          loading={foldersLoading}
+          error={foldersError}
+          original={note?.company}
+          disabled={busy}
+        />
 
         <label className="text-sm">
           <span className="mb-1 block font-medium text-gray-600">

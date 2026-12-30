@@ -2,14 +2,15 @@
 
 import { useState } from "react";
 import ScopePicker from "@/components/admin/ScopePicker";
+import FolderSelect, { useFolders } from "@/components/admin/FolderSelect";
 import {
   DEFAULT_SCOPE,
   parseScopes,
   primaryScope,
-  scopeConfig,
   type AgentScope,
 } from "@/lib/scopes";
 import { useAllCategories } from "@/components/CategoriesProvider";
+import { findFolder } from "@/lib/folders";
 import Icon from "@/components/ui/Icon";
 
 export interface EditableDocument {
@@ -46,12 +47,21 @@ export default function DocumentMetaForm({
   const [error, setError] = useState<string | null>(null);
 
   // Las categorías son las del portal principal: son taxonomías distintas.
-  const config = scopeConfig(primaryScope(scopes));
   const allCategories = useAllCategories();
   const categories = allCategories[primaryScope(scopes)];
 
+  const {
+    folders,
+    loading: foldersLoading,
+    error: foldersError,
+  } = useFolders();
+
   function changeScopes(next: AgentScope[]) {
     setScopes(next);
+    // Cada portal tiene sus carpetas: si la elegida no está, se vuelve a elegir.
+    if (primaryScope(next) !== primaryScope(scopes)) {
+      setCompany(findFolder(folders[primaryScope(next)], company)?.name ?? "");
+    }
     const stillValid = allCategories[primaryScope(next)].some(
       (c) => c.value === category,
     );
@@ -136,18 +146,15 @@ export default function DocumentMetaForm({
       <ScopePicker value={scopes} onChange={changeScopes} disabled={busy} />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="text-sm">
-          <span className="mb-1 block font-medium text-gray-600">
-            {config.secondaryField.label}
-          </span>
-          <input
-            value={company}
-            onChange={(e) => setCompany(e.target.value)}
-            placeholder={config.secondaryField.placeholder}
-            disabled={busy}
-            className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-belsue focus:outline-none focus:ring-1 focus:ring-belsue"
-          />
-        </label>
+        <FolderSelect
+          value={company}
+          onChange={setCompany}
+          folders={folders[primaryScope(scopes)]}
+          loading={foldersLoading}
+          error={foldersError}
+          original={doc.company}
+          disabled={busy}
+        />
 
         <label className="text-sm">
           <span className="mb-1 block font-medium text-gray-600">Categoría</span>

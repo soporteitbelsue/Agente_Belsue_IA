@@ -15,10 +15,13 @@ import Icon from "@/components/ui/Icon";
  */
 export default function AddKnowledgeModal({
   scope,
+  folder,
   onClose,
   onSaved,
 }: {
   scope: AgentScope;
+  /** Carpeta desde la que se abre: sale ya elegida. */
+  folder?: string;
   onClose: () => void;
   /** Se llama al guardar, por si quien lo abre tiene que recargar su lista. */
   onSaved?: () => void;
@@ -92,6 +95,7 @@ export default function AddKnowledgeModal({
           <NoteForm
             embedded
             scope={scope}
+            folder={folder}
             onSaved={() => {
               onSaved?.();
               setTimeout(onClose, 1000);
@@ -101,7 +105,9 @@ export default function AddKnowledgeModal({
 
         {/* UploadForm avisa por su cuenta con el evento 'document-uploaded',
             que es lo que escuchan las listas para recargarse. */}
-        {choice === "documento" && <UploadForm scope={scope} />}
+        {choice === "documento" && (
+          <UploadForm scope={scope} folder={folder} />
+        )}
       </div>
     </div>
   );

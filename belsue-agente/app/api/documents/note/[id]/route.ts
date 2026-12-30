@@ -7,6 +7,7 @@ import { isOpenEditScope } from "@/lib/auth";
 import { getSessionUserId } from "@/lib/conversations";
 import { processAndStoreText } from "@/lib/embeddings";
 import { AGENT_SCOPES, parseScopes, primaryScope } from "@/lib/scopes";
+import { resolveFolder } from "@/lib/foldersServer";
 
 export const runtime = "nodejs";
 
@@ -86,6 +87,19 @@ export async function PATCH(
 
   const supabase = supabaseServer();
 
+  const { data: current, error: currentError } = await supabase
+    .from("documents")
+    .select("scopes, company")
+    .eq("id", params.id)
+    .eq("file_type", "nota")
+    .maybeSingle();
+  if (currentError) {
+    return NextResponse.json({ error: currentError.message }, { status: 500 });
+  }
+  if (!current) {
+    return NextResponse.json({ error: "Nota no encontrada." }, { status: 404 });
+  }
+
   // Actualiza los campos de la nota.
   const updateFields: Record<string, unknown> = {};
   if (body.name !== undefined) updateFields.name = body.name;
@@ -93,7 +107,17 @@ export async function PATCH(
     updateFields.content = body.content;
     updateFields.file_size = Buffer.byteLength(body.content, "utf8");
   }
-  if (body.company !== undefined) updateFields.company = body.company || null;
+  if (body.company !== undefined) {
+    const folder = await resolveFolder(
+      body.company,
+      primaryScope(parseScopes(body.scopes ?? current.scopes)),
+      current.company,
+    );
+    if ("error" in folder) {
+      return NextResponse.json({ error: folder.error }, { status: 400 });
+    }
+    updateFields.company = folder.name;
+  }
   if (body.category !== undefined) updateFields.category = body.category;
   // Permite recolocar una nota guardada en el portal equivocado, o ponerla
   // en los dos.
