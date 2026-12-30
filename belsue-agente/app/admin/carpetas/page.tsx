@@ -32,6 +32,13 @@ export default function CarpetasPage() {
     target: string;
   } | null>(null);
 
+  // Carpetas marcadas para fusionar. Siempre de un mismo portal.
+  const [selected, setSelected] = useState<string[]>([]);
+  const [merging, setMerging] = useState<{
+    folders: KnowledgeFolder[];
+    target: string;
+  } | null>(null);
+
   const load = useCallback(async () => {
     try {
       const res = await fetch("/api/carpetas?usage=1");
@@ -64,6 +71,8 @@ export default function CarpetasPage() {
       await load();
       return true;
     } catch (err) {
+      // La lista puede haber cambiado (otra pestaña, una fusión a medias).
+      await load();
       setError(err instanceof Error ? err.message : "Error desconocido.");
       return false;
     } finally {
@@ -98,6 +107,35 @@ export default function CarpetasPage() {
     setDeleting(null);
   }
 
+  function toggle(folder: KnowledgeFolder) {
+    setSelected((prev) => {
+      if (prev.includes(folder.id)) return prev.filter((i) => i !== folder.id);
+      // Marcar en un portal desmarca lo del otro: entre portales no se fusiona.
+      const same = folders[folder.scope].map((f) => f.id);
+      return [...prev.filter((i) => same.includes(i)), folder.id];
+    });
+  }
+
+  /** Se propone quedarse con la que más contenido tiene. */
+  function openMerge(list: KnowledgeFolder[]) {
+    const biggest = list.reduce((a, b) =>
+      (usage[b.id] ?? 0) > (usage[a.id] ?? 0) ? b : a,
+    );
+    setMerging({ folders: list, target: biggest.id });
+  }
+
+  async function confirmMerge() {
+    if (!merging) return;
+    await send("/api/carpetas/fusionar", "POST", {
+      destino: merging.target,
+      ids: merging.folders
+        .map((f) => f.id)
+        .filter((id) => id !== merging.target),
+    });
+    setSelected([]);
+    setMerging(null);
+  }
+
   const deletingUses = deleting ? (usage[deleting.folder.id] ?? 0) : 0;
 
   return (
@@ -106,7 +144,8 @@ export default function CarpetasPage() {
         <h1 className="text-2xl font-bold text-gray-800">Carpetas</h1>
         <p className="mt-1 text-sm text-gray-500">
           Las carpetas en las que se guarda el conocimiento de cada portal. Al
-          añadir una nota o un documento, el equipo elige una de estas.
+          añadir una nota o un documento, el equipo elige una de estas. Si hay
+          carpetas repetidas, márcalas y pulsa Fusionar.
         </p>
       </div>
 
@@ -120,7 +159,11 @@ export default function CarpetasPage() {
       {loading && <p className="text-sm text-gray-500">Cargando…</p>}
 
       {!loading &&
-        SCOPE_LIST.map((scope) => (
+        SCOPE_LIST.map((scope) => {
+          const marked = folders[scope.id].filter((f) =>
+            selected.includes(f.id),
+          );
+          return (
           <section
             key={scope.id}
             className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm"
@@ -172,6 +215,14 @@ export default function CarpetasPage() {
                   key={folder.id}
                   className="flex flex-wrap items-center gap-3 py-2.5"
                 >
+                  <input
+                    type="checkbox"
+                    checked={selected.includes(folder.id)}
+                    onChange={() => toggle(folder)}
+                    disabled={busy}
+                    aria-label={`Marcar ${folder.name} para fusionar`}
+                    className="h-4 w-4 shrink-0 accent-belsue"
+                  />
                   <Icon
                     name="folder"
                     tone="carpeta"
@@ -243,8 +294,93 @@ export default function CarpetasPage() {
                 </li>
               ))}
             </ul>
+
+            {marked.length > 0 && (
+              <div className="sticky bottom-2 mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm shadow-md">
+                <span className="text-gray-600">
+                  {marked.length === 1
+                    ? "1 carpeta marcada. Marca al menos otra para fusionar."
+                    : `${marked.length} carpetas marcadas`}
+                </span>
+                <span className="ml-auto flex items-center gap-3">
+                  <button
+                    onClick={() => setSelected([])}
+                    disabled={busy}
+                    className="font-medium text-gray-500 hover:text-gray-700"
+                  >
+                    Desmarcar
+                  </button>
+                  <button
+                    onClick={() => openMerge(marked)}
+                    disabled={busy || marked.length < 2}
+                    className="rounded-lg bg-belsue px-4 py-2 font-medium text-white hover:bg-belsue-700 disabled:opacity-40"
+                  >
+                    Fusionar
+                  </button>
+                </span>
+              </div>
+            )}
           </section>
-        ))}
+          );
+        })}
+
+      {merging && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl">
+            <h2 className="text-lg font-semibold text-gray-800">
+              Fusionar {merging.folders.length} carpetas
+            </h2>
+            <p className="mt-1 text-sm text-gray-500">
+              ¿Cuál se queda? El contenido de las demás pasa a ella y las demás
+              desaparecen. No se borra ningún documento, pero no se puede
+              deshacer.
+            </p>
+            <div className="mt-3 max-h-72 space-y-2 overflow-y-auto">
+              {merging.folders.map((f) => (
+                <label
+                  key={f.id}
+                  className={`flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2 text-sm ${
+                    merging.target === f.id
+                      ? "border-belsue"
+                      : "border-gray-200"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="destino"
+                    checked={merging.target === f.id}
+                    onChange={() => setMerging({ ...merging, target: f.id })}
+                    disabled={busy}
+                    className="accent-belsue"
+                  />
+                  <span className="min-w-0 font-medium text-gray-800 [overflow-wrap:anywhere]">
+                    {f.name}
+                  </span>
+                  <span className="ml-auto shrink-0 text-xs text-gray-400">
+                    {cuantos(usage[f.id] ?? 0)}
+                  </span>
+                </label>
+              ))}
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                onClick={() => setMerging(null)}
+                disabled={busy}
+                className="btn-secundario px-4 py-2 text-sm font-medium"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={confirmMerge}
+                disabled={busy}
+                className="rounded-lg bg-belsue px-4 py-2 text-sm font-medium text-white hover:bg-belsue-700 disabled:opacity-40"
+              >
+                {busy ? "Fusionando…" : "Fusionar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {deleting && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">

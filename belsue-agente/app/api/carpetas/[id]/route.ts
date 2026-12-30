@@ -26,7 +26,7 @@ function dbError(error: { code?: string; message: string }): NextResponse {
     return NextResponse.json(
       {
         error:
-          "Ya hay otra carpeta con ese nombre. Para juntarlas, borra esta y pasa su contenido a la otra.",
+          "Ya hay otra carpeta con ese nombre. Para juntarlas, márcalas las dos y pulsa Fusionar.",
       },
       { status: 409 },
     );
