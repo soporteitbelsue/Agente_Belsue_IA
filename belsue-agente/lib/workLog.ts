@@ -113,22 +113,21 @@ function toProject(row: ProjectRow): WorkProject {
   };
 }
 
-/** Todos los proyectos con su último avance; primero los movidos más recientemente. */
+/** Todos los proyectos con sus avances; primero los movidos más recientemente. */
 export async function listProjects(): Promise<ProjectSummary[]> {
   const { data, error } = await supabaseServer()
     .from("work_projects")
     .select(`${PROJECT_COLUMNS}, work_updates(update_date, body)`)
     .order("created_at", { ascending: false })
     .order("update_date", { referencedTable: "work_updates", ascending: false })
-    .order("created_at", { referencedTable: "work_updates", ascending: false })
-    .limit(1, { referencedTable: "work_updates" });
+    .order("created_at", { referencedTable: "work_updates", ascending: false });
   if (error) throw new Error(`[seguimiento] listado: ${error.message}`);
   return data
-    .map((row) => {
-      const last = row.work_updates[0];
-      return { ...toProject(row as ProjectRow), last: last ? { date: last.update_date, body: last.body } : null };
-    })
-    .sort((a, b) => (b.last?.date ?? "").localeCompare(a.last?.date ?? ""));
+    .map((row) => ({
+      ...toProject(row as ProjectRow),
+      updates: row.work_updates.map((u) => ({ date: u.update_date as string, body: u.body as string })),
+    }))
+    .sort((a, b) => (b.updates[0]?.date ?? "").localeCompare(a.updates[0]?.date ?? ""));
 }
 
 /** Un proyecto con todos sus avances, del más reciente al más antiguo. */

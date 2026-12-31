@@ -39,8 +39,8 @@ export interface WorkProject {
   waitingFor: string;
 }
 
-/** Un proyecto con su último avance, para el tablero. */
-export type ProjectSummary = WorkProject & { last: { date: string; body: string } | null };
+/** Un proyecto con el texto de sus avances (el más reciente, primero), para el tablero y su buscador. */
+export type ProjectSummary = WorkProject & { updates: { date: string; body: string }[] };
 
 /** "2026-12-31" → "31 dic 2026", sin que la zona horaria cambie el día. */
 export function formatDay(date: string): string {
