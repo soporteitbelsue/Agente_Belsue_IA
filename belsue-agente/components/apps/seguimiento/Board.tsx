@@ -129,7 +129,7 @@ function Tarjeta({ project: p }: { project: ProjectSummary }) {
       draggable={false}
       className="block space-y-2 rounded-lg border border-gray-200 bg-white p-3 shadow-sm transition hover:border-belsue/40 hover:shadow-md"
     >
-      <span className="block font-medium leading-snug text-gray-800 [overflow-wrap:anywhere]">{p.name}</span>
+      <span className="block font-bold leading-snug text-gray-900 [overflow-wrap:anywhere]">{p.name}</span>
       {p.waitingFor && (
         <span className="block rounded-md bg-amber-50 px-2 py-1 text-sm text-amber-800 [overflow-wrap:anywhere]">
           <strong className="font-semibold">Hace falta:</strong> {p.waitingFor}

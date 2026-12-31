@@ -6,9 +6,9 @@ export type WorkStatus = "en_marcha" | "esperando" | "pausa" | "terminado";
 /** En el orden de las columnas del tablero. */
 export const STATUSES: readonly { id: WorkStatus; label: string; group: string }[] = [
   { id: "en_marcha", label: "En marcha", group: "En marcha" },
+  { id: "terminado", label: "Terminado", group: "Terminados" },
   { id: "esperando", label: "Esperando respuesta", group: "Esperando respuesta" },
   { id: "pausa", label: "En pausa", group: "En pausa" },
-  { id: "terminado", label: "Terminado", group: "Terminados" },
 ];
 
 export const LIMITS = { name: 120, purpose: 500, nextStep: 300, waitingFor: 300, body: 2000, link: 1000 } as const;
