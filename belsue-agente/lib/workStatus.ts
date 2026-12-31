@@ -3,12 +3,12 @@ import type { DocKind } from "@/lib/internalDocs";
 
 export type WorkStatus = "en_marcha" | "esperando" | "pausa" | "terminado";
 
-/** En el orden en que se ven en la portada: primero lo que necesita respuesta. */
-export const STATUSES: readonly { id: WorkStatus; label: string; group: string; pill: string }[] = [
-  { id: "esperando", label: "Esperando respuesta", group: "Esperando respuesta", pill: "bg-amber-100 text-amber-800" },
-  { id: "en_marcha", label: "En marcha", group: "En marcha", pill: "bg-green-100 text-green-800" },
-  { id: "pausa", label: "En pausa", group: "En pausa", pill: "bg-gray-100 text-gray-700" },
-  { id: "terminado", label: "Terminado", group: "Terminados", pill: "bg-belsue-50 text-belsue" },
+/** En el orden de las columnas del tablero. */
+export const STATUSES: readonly { id: WorkStatus; label: string; group: string }[] = [
+  { id: "en_marcha", label: "En marcha", group: "En marcha" },
+  { id: "esperando", label: "Esperando respuesta", group: "Esperando respuesta" },
+  { id: "pausa", label: "En pausa", group: "En pausa" },
+  { id: "terminado", label: "Terminado", group: "Terminados" },
 ];
 
 export const LIMITS = { name: 120, purpose: 500, nextStep: 300, waitingFor: 300, body: 2000, link: 1000 } as const;
@@ -38,6 +38,9 @@ export interface WorkProject {
   nextStep: string;
   waitingFor: string;
 }
+
+/** Un proyecto con su último avance, para el tablero. */
+export type ProjectSummary = WorkProject & { last: { date: string; body: string } | null };
 
 /** "2026-12-31" → "31 dic 2026", sin que la zona horaria cambie el día. */
 export function formatDay(date: string): string {

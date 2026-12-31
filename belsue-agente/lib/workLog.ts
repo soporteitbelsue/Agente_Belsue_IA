@@ -8,7 +8,7 @@ import type { NextResponse } from "next/server";
 import type { Session } from "next-auth";
 import { adminSession, jsonError } from "@/lib/internalDocs";
 import { supabaseServer } from "@/lib/supabase";
-import { LIMITS, STATUSES, type WorkProject, type WorkStatus, type WorkUpdate } from "@/lib/workStatus";
+import { LIMITS, STATUSES, type ProjectSummary, type WorkProject, type WorkStatus, type WorkUpdate } from "@/lib/workStatus";
 
 export const WORK_PREFIX = "seguimiento";
 
@@ -112,8 +112,6 @@ function toProject(row: ProjectRow): WorkProject {
     waitingFor: row.waiting_for,
   };
 }
-
-export type ProjectSummary = WorkProject & { last: { date: string; body: string } | null };
 
 /** Todos los proyectos con su último avance; primero los movidos más recientemente. */
 export async function listProjects(): Promise<ProjectSummary[]> {

@@ -2,17 +2,17 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import DocTabs from "@/components/apps/docs/DocTabs";
-import StatusPill from "@/components/apps/seguimiento/StatusPill";
+import Board from "@/components/apps/seguimiento/Board";
 import { NuevoProyecto } from "@/components/apps/seguimiento/WorkActions";
 import { APPS_PATH } from "@/lib/apps";
 import { authOptions } from "@/lib/authOptions";
-import { canWrite, listProjects, type ProjectSummary } from "@/lib/workLog";
-import { STATUSES, formatDay } from "@/lib/workStatus";
+import { canWrite, listProjects } from "@/lib/workLog";
+import type { ProjectSummary } from "@/lib/workStatus";
 
 export const metadata = { title: "Seguimiento · El Formador" };
 export const dynamic = "force-dynamic";
 
-/** Portada de Seguimiento: todos los proyectos, agrupados por estado. */
+/** Portada de Seguimiento: el tablero de proyectos. */
 export default async function SeguimientoPage() {
   const session = await getServerSession(authOptions);
   if (session?.user?.role !== "admin") redirect(APPS_PATH);
@@ -27,7 +27,7 @@ export default async function SeguimientoPage() {
 
   return (
     <div className="overflow-y-auto">
-      <div className="mx-auto w-full max-w-4xl space-y-5 px-4 py-6 sm:px-6">
+      <div className="mx-auto w-full max-w-[1600px] space-y-5 px-4 py-6 sm:px-6">
         <div>
           <Link
             href={APPS_PATH}
@@ -40,7 +40,7 @@ export default async function SeguimientoPage() {
         <DocTabs active="seguimiento" />
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-gray-500">En qué se está trabajando y cómo va cada proyecto.</p>
+          <p className="text-sm text-gray-500">En qué se está trabajando y cómo va cada proyecto.{editor && " Arrastra una tarjeta para cambiar su estado."}</p>
           {editor && projects && <NuevoProyecto />}
         </div>
 
@@ -53,57 +53,9 @@ export default async function SeguimientoPage() {
             Todavía no hay proyectos.
           </p>
         ) : (
-          STATUSES.map((s) => {
-            const group = projects!.filter((p) => p.status === s.id);
-            if (group.length === 0) return null;
-            return (
-              <section key={s.id} aria-labelledby={`grupo-${s.id}`} className="space-y-2">
-                <h2 id={`grupo-${s.id}`} className="text-sm font-semibold text-gray-800">
-                  {s.group} <span className="font-normal text-gray-500">({group.length})</span>
-                </h2>
-                <ul className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200">
-                  {group.map((p) => (
-                    <li key={p.id}>
-                      <Proyecto project={p} />
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            );
-          })
+          <Board projects={projects} editor={editor} />
         )}
       </div>
     </div>
-  );
-}
-
-function Proyecto({ project: p }: { project: ProjectSummary }) {
-  return (
-    <Link
-      href={`${APPS_PATH}/documentacion/seguimiento/${p.id}`}
-      className="block space-y-1.5 px-4 py-3.5 transition hover:bg-gray-50"
-    >
-      <span className="flex items-start justify-between gap-3">
-        <span className="min-w-0 font-medium text-gray-800 [overflow-wrap:anywhere]">{p.name}</span>
-        <StatusPill status={p.status} />
-      </span>
-      {p.waitingFor && (
-        <span className="block text-sm font-medium text-amber-800 [overflow-wrap:anywhere]">
-          Hace falta: {p.waitingFor}
-        </span>
-      )}
-      <span className="line-clamp-2 text-sm text-gray-600 [overflow-wrap:anywhere]">
-        {p.last ? (
-          <>
-            <span className="text-gray-500">{formatDay(p.last.date)}:</span> {p.last.body}
-          </>
-        ) : (
-          p.purpose || "Sin avances todavía."
-        )}
-      </span>
-      {p.nextStep && p.status !== "terminado" && (
-        <span className="block text-sm text-gray-500 [overflow-wrap:anywhere]">Próximo paso: {p.nextStep}</span>
-      )}
-    </Link>
   );
 }

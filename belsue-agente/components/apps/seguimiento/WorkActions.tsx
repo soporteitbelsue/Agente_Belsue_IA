@@ -8,8 +8,8 @@ import { LIMITS, MAX_FILES, STATUSES, today, type WorkProject, type WorkStatus, 
 
 /** Botones y formularios de Seguimiento. Solo se pintan para quien puede escribir. */
 
-const API = "/api/apps/seguimiento";
-const LISTA = "/chat/apps/documentacion/seguimiento";
+export const API = "/api/apps/seguimiento";
+export const LISTA = "/chat/apps/documentacion/seguimiento";
 const MAX_BYTES = 25 * 1024 * 1024;
 const AREA = `${CAMPO} !h-auto py-2`;
 const PRINCIPAL =
@@ -101,7 +101,7 @@ const estadoDe = (p?: WorkProject): Estado => ({
 });
 const estadoCompleto = (e: Estado) => e.estado !== "esperando" || e.esperando.trim() !== "";
 
-function FormProyecto({ proyecto, onClose }: { proyecto?: WorkProject; onClose: () => void }) {
+export function FormProyecto({ proyecto, onClose }: { proyecto?: WorkProject; onClose: () => void }) {
   const [nombre, setNombre] = useState(proyecto?.name ?? "");
   const [paraQue, setParaQue] = useState(proyecto?.purpose ?? "");
   const [estado, setEstado] = useState(estadoDe(proyecto));
