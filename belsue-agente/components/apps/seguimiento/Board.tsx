@@ -12,7 +12,8 @@ import { API, FormProyecto, LISTA } from "./WorkActions";
  * Tablero de Seguimiento: una columna por estado y una tarjeta por proyecto.
  * Quien puede escribir arrastra las tarjetas para cambiar el estado (en
  * pantallas táctiles, desde "Editar" en la ficha). En el móvil las columnas
- * se pasan de lado.
+ * se pasan de lado. El tablero ocupa el alto que queda de pantalla y cada
+ * columna tiene su propio scroll.
  */
 export default function Board({ projects, editor }: { projects: ProjectSummary[]; editor: boolean }) {
   const router = useRouter();
@@ -56,7 +57,7 @@ export default function Board({ projects, editor }: { projects: ProjectSummary[]
           {error}
         </p>
       )}
-      <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 items-start gap-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:scroll-px-6 sm:px-6">
+      <div className="-mx-4 flex min-h-[20rem] flex-1 snap-x snap-mandatory scroll-px-4 items-start gap-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:scroll-px-6 sm:px-6">
         {STATUSES.map((s) => {
           const cards = items.filter((p) => p.status === s.id);
           return (
@@ -77,21 +78,21 @@ export default function Board({ projects, editor }: { projects: ProjectSummary[]
                 e.preventDefault();
                 destino.current = s.id;
               }}
-              className={`w-[82vw] max-w-xs shrink-0 snap-start overflow-hidden rounded-xl border bg-gray-50 transition lg:w-auto lg:min-w-[15rem] lg:max-w-none lg:flex-1 ${
+              className={`flex max-h-full w-[82vw] max-w-xs shrink-0 flex-col snap-start overflow-hidden rounded-xl border bg-gray-50 transition lg:w-auto lg:min-w-[15rem] lg:max-w-none lg:flex-1 ${
                 encima === s.id ? "border-belsue ring-2 ring-belsue/30" : "border-gray-200"
               }`}
             >
-              <div className={`h-1 ${STATUS_STYLE[s.id].bar}`} />
+              <div className={`h-1 shrink-0 ${STATUS_STYLE[s.id].bar}`} />
               <h2
                 id={`columna-${s.id}`}
-                className="flex items-center justify-between px-3 pb-1 pt-3 text-sm font-semibold text-gray-800"
+                className="flex shrink-0 items-center justify-between px-3 pb-1 pt-3 text-sm font-semibold text-gray-800"
               >
                 {s.group}
                 <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs font-medium text-gray-700">
                   {cards.length}
                 </span>
               </h2>
-              <ul className="min-h-[6rem] space-y-2 p-2">
+              <ul className="min-h-[6rem] space-y-2 overflow-y-auto overscroll-contain p-2">
                 {cards.map((p) => (
                   <li
                     key={p.id}

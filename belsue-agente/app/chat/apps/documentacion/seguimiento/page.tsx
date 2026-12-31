@@ -26,8 +26,8 @@ export default async function SeguimientoPage() {
   }
 
   return (
-    <div className="overflow-y-auto">
-      <div className="mx-auto w-full max-w-[1600px] space-y-5 px-4 py-6 sm:px-6">
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="mx-auto flex h-full w-full max-w-[1600px] flex-col gap-5 px-4 pb-2 pt-6 sm:px-6">
         <div>
           <Link
             href={APPS_PATH}
