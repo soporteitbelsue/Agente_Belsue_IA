@@ -36,7 +36,7 @@ export const APPS: readonly AppInfo[] = [
     id: "documentacion",
     title: "Documentación interna",
     description:
-      "Carpetas con análisis, informes y artifacts (HTML), PDF e imágenes para consultarlos aquí mismo. El asistente no los ve.",
+      "Carpetas con análisis, informes y artifacts (HTML), PDF e imágenes, y el seguimiento de los proyectos en marcha. El asistente no los ve.",
     href: `${APPS_PATH}/documentacion`,
     icon: "book-open-text",
     adminOnly: true,

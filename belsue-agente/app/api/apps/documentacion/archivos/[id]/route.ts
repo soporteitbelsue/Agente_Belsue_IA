@@ -4,13 +4,13 @@ import {
   UNIQUE_VIOLATION,
   adminSession,
   cleanName,
-  contentDisposition,
   extensionOf,
   isUuid,
   jsonError,
   readJson,
+  serveFile,
 } from "@/lib/internalDocs";
-import { downloadFile, removeFile } from "@/lib/storage";
+import { removeFile } from "@/lib/storage";
 import { supabaseServer } from "@/lib/supabase";
 
 export const runtime = "nodejs";
@@ -19,15 +19,6 @@ export const dynamic = "force-dynamic";
 type Params = { params: { id: string } };
 
 const GONE = "Ese archivo ya no existe. Puede que alguien lo haya borrado.";
-
-/**
- * Un HTML subido puede llevar JavaScript. Se sirve aislado: con `sandbox`
- * (sin allow-same-origin) el navegador lo trata como de otro origen, así que
- * no puede leer la sesión ni llamar a nuestra API como el usuario. Puede
- * ejecutar sus scripts (gráficos, pestañas…) y abrir enlaces en otra pestaña.
- */
-const HTML_SANDBOX =
-  "sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals allow-downloads";
 
 /**
  * GET /api/apps/documentacion/archivos/<id>[?descargar=1]
@@ -45,28 +36,7 @@ export async function GET(request: Request, { params }: Params) {
     .maybeSingle();
   if (!file) return jsonError(GONE, 404);
 
-  let data: Buffer;
-  try {
-    data = await downloadFile(file.storage_path);
-  } catch (err) {
-    console.error("[documentacion] leer de Storage:", err instanceof Error ? err.message : err);
-    return jsonError("No se ha podido abrir el archivo.", 500);
-  }
-
-  const download = new URL(request.url).searchParams.get("descargar") === "1";
-  const headers: Record<string, string> = {
-    "Content-Type": file.kind === "html" ? "text/html; charset=utf-8" : file.mime_type,
-    "Content-Length": String(data.length),
-    "Content-Disposition": contentDisposition(download ? "attachment" : "inline", file.name),
-    "Cache-Control": "private, no-store",
-    "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer",
-  };
-  if (file.kind === "html") headers["Content-Security-Policy"] = HTML_SANDBOX;
-  if (file.kind === "imagen") {
-    headers["Content-Security-Policy"] = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'";
-  }
-  return new NextResponse(new Uint8Array(data), { status: 200, headers });
+  return serveFile(file, new URL(request.url).searchParams.get("descargar") === "1");
 }
 
 /**

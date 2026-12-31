@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
+import DocTabs from "@/components/apps/docs/DocTabs";
 import InternalDocs from "@/components/apps/docs/InternalDocs";
 import { APPS_PATH } from "@/lib/apps";
 import { authOptions } from "@/lib/authOptions";
@@ -35,6 +36,8 @@ export default async function DocumentacionPage({
             administración.
           </p>
         </div>
+
+        <DocTabs active="archivos" />
 
         <InternalDocs folderId={folderId} />
       </div>

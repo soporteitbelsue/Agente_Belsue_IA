@@ -11,6 +11,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession, type Session } from "next-auth";
 import { authOptions } from "@/lib/authOptions";
+import { downloadFile } from "@/lib/storage";
 
 export const PREFIX = "documentacion-interna";
 
@@ -235,4 +236,41 @@ export async function readJson(request: Request): Promise<Record<string, unknown
   } catch {
     return {};
   }
+}
+
+/**
+ * Un HTML subido puede llevar JavaScript. Se sirve aislado: con `sandbox`
+ * (sin allow-same-origin) el navegador lo trata como de otro origen, así que
+ * no puede leer la sesión ni llamar a nuestra API como el usuario. Puede
+ * ejecutar sus scripts (gráficos, pestañas…) y abrir enlaces en otra pestaña.
+ */
+const HTML_SANDBOX =
+  "sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals allow-downloads";
+
+/** El contenido de un archivo guardado, para verlo en la app o descargarlo. */
+export async function serveFile(
+  file: { name: string; kind: string; mime_type: string; storage_path: string },
+  download: boolean,
+): Promise<NextResponse> {
+  let data: Buffer;
+  try {
+    data = await downloadFile(file.storage_path);
+  } catch (err) {
+    console.error("[documentacion] leer de Storage:", err instanceof Error ? err.message : err);
+    return jsonError("No se ha podido abrir el archivo.", 500);
+  }
+
+  const headers: Record<string, string> = {
+    "Content-Type": file.kind === "html" ? "text/html; charset=utf-8" : file.mime_type,
+    "Content-Length": String(data.length),
+    "Content-Disposition": contentDisposition(download ? "attachment" : "inline", file.name),
+    "Cache-Control": "private, no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+  };
+  if (file.kind === "html") headers["Content-Security-Policy"] = HTML_SANDBOX;
+  if (file.kind === "imagen") {
+    headers["Content-Security-Policy"] = "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'";
+  }
+  return new NextResponse(new Uint8Array(data), { status: 200, headers });
 }
